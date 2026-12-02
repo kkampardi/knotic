@@ -48,13 +48,17 @@ body {
 header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 header { padding-top: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
-.brand-icon { width: 44px; height: 44px; border-radius: 11px; }
 .wordmark, .footer-name {
   font-family: Fredoka, system-ui, sans-serif; font-weight: 700; color: var(--accent);
   display: inline-flex; align-items: center; line-height: 1;
 }
 .wordmark { font-size: 2rem; }
 .knot { width: 0.62em; height: 0.62em; margin: 0.12em 0.02em 0; }
+.beta {
+  align-self: flex-end; margin-bottom: 3px;
+  font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #fff; background: var(--brand-orange); border-radius: 999px; padding: 2px 8px;
+}
 .tagline { font-size: 0.85rem; font-weight: 400; color: var(--muted); align-self: flex-end; margin-bottom: 4px; }
 .gear {
   margin: 10px 0 0; padding: 10px 14px; max-width: 640px;
