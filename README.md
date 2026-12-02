@@ -80,7 +80,7 @@ they only meet in PythonAnywhere's WSGI config file.
    ```bash
    cd ~ && git clone <knotic-repo-url> knotic
    workon <your-portfolio-virtualenv>        # the venv the web app already uses
-   pip install -r ~/knotic/requirements.txt  # fastapi, requests, a2wsgi, ...
+   pip install -r ~/knotic/requirements.txt
    ```
 2. **Web** tab → open the WSGI configuration file
    (`/var/www/pycat_pythonanywhere_com_wsgi.py`). Keep everything that sets up
@@ -95,6 +95,12 @@ they only meet in PythonAnywhere's WSGI config file.
 
 Updating later: `cd ~/knotic && git pull`, then **Reload**.
 Errors show up in the web app's error log (link on the Web tab).
+
+**No threads on PythonAnywhere.** Its web apps run uWSGI with threads
+disabled, so anything that starts a thread hangs the whole site (including
+the other app). `windsurf/wsgi.py` is therefore a plain WSGI app — no FastAPI,
+no a2wsgi — and fetches the weather sources one after another. The tests
+include a guard that fails if a request through it starts a thread.
 
 Knotic serves its own files (page, images, font) — no static-file mapping is
 needed. Free accounts can only reach allowlisted sites; Open-Meteo and

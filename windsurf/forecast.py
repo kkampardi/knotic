@@ -26,6 +26,11 @@ SOURCES = {
 }
 WIND_SOURCES = ("Open-Meteo", "MET Norway")
 
+# Fetch the sources at the same time using threads. Hosts that disable threads
+# in web apps (e.g. PythonAnywhere's uWSGI) must set this to False — the WSGI
+# entry point (windsurf/wsgi.py) does — or requests hang forever.
+PARALLEL_FETCH = True
+
 _cache: dict[tuple, tuple[float, dict]] = {}
 _cache_lock = threading.Lock()
 
@@ -39,7 +44,7 @@ def get_spot(spot_id: str) -> dict | None:
 
 
 def _fetch_all(spot: dict, days: int) -> dict[str, dict]:
-    """Fetch every source in parallel. Failed sources map to {"error": ...}."""
+    """Fetch every source (in parallel if allowed). Failed sources map to {"error": ...}."""
     key = (spot["lat"], spot["lon"], days)
     now = time.time()
     with _cache_lock:
@@ -53,9 +58,12 @@ def _fetch_all(spot: dict, days: int) -> dict[str, dict]:
         except sources.SourceError as exc:
             return {"error": str(exc)}
 
-    with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
-        futures = {name: pool.submit(run, fetch) for name, (fetch, _) in SOURCES.items()}
-        raw = {name: f.result() for name, f in futures.items()}
+    if PARALLEL_FETCH:
+        with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
+            futures = {name: pool.submit(run, fetch) for name, (fetch, _) in SOURCES.items()}
+            raw = {name: f.result() for name, f in futures.items()}
+    else:
+        raw = {name: run(fetch) for name, (fetch, _) in SOURCES.items()}
 
     # Only cache if at least one wind source worked, so outages retry soon.
     if any("error" not in raw[n] for n in WIND_SOURCES):

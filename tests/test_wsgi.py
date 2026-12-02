@@ -42,3 +42,85 @@ def test_knotic_page_and_api_under_prefix():
     status, _, body = _call(APP, "/knotic/api/styles")
     assert status.startswith("200") and b"freeride" in body
     assert _call(APP, "/knotic/img/icon.svg")[0].startswith("200")
+
+
+# --- plain-WSGI app: API, validation, static files, and *no threads* ---------
+
+import json
+import threading
+
+import pytest
+
+from windsurf import forecast
+
+
+@pytest.fixture
+def fake_sources(monkeypatch):
+    """Fake weather sources (no network) and an empty cache."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    keys = [(now + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00") for i in range(48)]
+    model = {"wind": 18.0, "gust": 22.0, "direction": 0}
+    om = {"hours": {k: {"models": {"ECMWF": model}} for k in keys}, "daily": {}}
+    met = {"hours": {k: {"models": {"MET Norway": model}} for k in keys}}
+    monkeypatch.setattr(forecast, "SOURCES", {
+        "Open-Meteo": (lambda *a: om, "a"),
+        "Open-Meteo Marine": (lambda *a: {"hours": {}}, "b"),
+        "MET Norway": (lambda *a: met, "c"),
+    })
+    forecast._cache.clear()
+
+
+@pytest.fixture
+def no_threads(monkeypatch):
+    """Fail loudly if anything starts a thread (PythonAnywhere would hang)."""
+    def forbidden(self, *args, **kwargs):
+        raise AssertionError(f"thread started: {self!r}")
+    monkeypatch.setattr(threading.Thread, "start", forbidden)
+
+
+def test_forecast_through_wsgi_starts_no_threads(fake_sources, no_threads):
+    status, headers, body = _call(APP, "/knotic/api/forecast/drepano", "days=2&weight=80&style=wave")
+    assert status.startswith("200"), body
+    data = json.loads(body)
+    assert data["style"] == "wave" and data["weight_kg"] == 80
+    assert data["hours"][0]["wind_kn"] == 18
+    assert headers["Content-Type"].startswith("application/json")
+
+
+def test_whole_page_load_starts_no_threads(fake_sources, no_threads):
+    for path in ("/knotic/", "/knotic/app.js", "/knotic/style.css", "/knotic/img/mascot.svg",
+                 "/knotic/fonts/fredoka-latin.woff2", "/knotic/api/spots", "/knotic/api/styles"):
+        assert _call(APP, path)[0].startswith("200"), path
+
+
+@pytest.mark.parametrize("query", ["days=0", "days=9", "days=x", "weight=10", "style=kite"])
+def test_bad_parameters_give_422(fake_sources, query):
+    status, _, body = _call(APP, "/knotic/api/forecast/drepano", query)
+    assert status.startswith("422") and b"detail" in body
+
+
+def test_unknown_spot_and_api_path_give_404(fake_sources):
+    assert _call(APP, "/knotic/api/forecast/nowhere")[0].startswith("404")
+    assert _call(APP, "/knotic/api/nothing")[0].startswith("404")
+    assert _call(APP, "/knotic/missing.png")[0].startswith("404")
+
+
+def test_cannot_read_files_outside_static():
+    for path in ("/knotic/../windsurf/sources.py", "/knotic/..%2Fspots.json", "/knotic/../../etc/passwd"):
+        assert _call(APP, path)[0].startswith("404"), path
+
+
+def test_content_types():
+    assert _call(APP, "/knotic/fonts/fredoka-latin.woff2")[1]["Content-Type"] == "font/woff2"
+    assert _call(APP, "/knotic/img/icon.svg")[1]["Content-Type"].startswith("image/svg+xml")
+    assert _call(APP, "/knotic/")[1]["Content-Type"].startswith("text/html")
+
+
+def test_post_is_rejected():
+    environ = {"PATH_INFO": "/knotic/api/spots", "REQUEST_METHOD": "POST", "QUERY_STRING": ""}
+    setup_testing_defaults(environ)
+    environ.update(PATH_INFO="/knotic/api/spots", REQUEST_METHOD="POST")
+    got = {}
+    APP(environ, lambda s, h, e=None: got.setdefault("s", s))
+    assert got["s"].startswith("405")
