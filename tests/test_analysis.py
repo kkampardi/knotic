@@ -119,3 +119,10 @@ def test_every_style_has_a_board_for_any_wind():
     for style in analysis.STYLES:
         for wind in (3, 9, 13, 17, 21, 27, 33):
             assert analysis.gear(wind, wind, 75, style)["board_type"]
+
+
+def test_spots_have_valid_note_levels():
+    from windsurf import forecast
+    for spot in forecast.load_spots():
+        if spot.get("notes"):
+            assert spot.get("note_level") in ("info", "warning", "danger"), spot["id"]

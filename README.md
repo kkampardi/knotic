@@ -38,6 +38,10 @@ you face when standing on the beach looking at the sea
 (0 = North, 90 = East, 180 = South, 270 = West). This is used to work out
 whether the wind is onshore or offshore.
 
+`notes` is shown under the spot picker, coloured by `note_level`:
+`info` (green, "Good to know") for plain tips, `warning` (orange, "Heads up")
+for tricky spots, `danger` (red, "Caution") for dangerous ones.
+
 ⚠️ The Mavri Miti coordinates are approximate.
 
 ## Sources

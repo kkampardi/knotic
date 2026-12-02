@@ -25,6 +25,7 @@ function save(key, val) { try { localStorage.setItem("ws." + key, val); } catch 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DANGER = new Set(["offshore", "storm"]);
+const NOTE_LEVELS = { info: "Good to know:", warning: "Heads up:", danger: "Caution:" };
 
 // --- wind units: the API always sends knots; we convert for display ---
 const KN_TO_KMH = 1.852;
@@ -92,7 +93,9 @@ function fmtDate(iso) {
   return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
-const fmt = (v, digits = 0) => (v === null || v === undefined ? "–" : Number(v).toFixed(digits));
+// Rounded number for display; "-0" (e.g. -0.4 rounded) is shown as "0".
+const fmt = (v, digits = 0) => (v === null || v === undefined ? "–"
+  : Number(v).toFixed(digits).replace(/^-(0(\.0+)?)$/, "$1"));
 
 async function api(path) {
   const res = await fetch(path);
@@ -128,7 +131,10 @@ async function refresh() {
 function render() {
   const { spot, days, sources } = state.data;
 
-  $("spotInfo").innerHTML = spot.notes ? `<p class="note" role="note"><strong>Heads up:</strong> ${spot.notes}</p>` : "";
+  // Spot note colour by level: info (green), warning (orange), danger (red).
+  const level = NOTE_LEVELS[spot.note_level] ? spot.note_level : "info";
+  $("spotInfo").innerHTML = spot.notes
+    ? `<p class="note note-${level}" role="note"><strong>${NOTE_LEVELS[level]}</strong> ${spot.notes}</p>` : "";
 
   // Day picker: each option shows the date, rating and wind at a glance.
   $("daySelect").innerHTML = days.map((d) => {
@@ -240,10 +246,13 @@ $("days").addEventListener("change", (e) => {
   state.days = Number(e.target.value); save("days", state.days); refresh();
 });
 $("units").addEventListener("change", (e) => setUnits(e.target.value));
-$("hoursView").addEventListener("click", (e) => {
-  if (!e.target.closest("[data-action=cycle-unit]")) return;
-  setUnits(UNIT_ORDER[(UNIT_ORDER.indexOf(state.units) + 1) % UNIT_ORDER.length]);
-});
+// Unit buttons (kn ⇄) in the hourly table and on the live cards: kn → km/h → Bft.
+for (const id of ["hoursView", "liveCards"]) {
+  $(id).addEventListener("click", (e) => {
+    if (!e.target.closest("[data-action=cycle-unit]")) return;
+    setUnits(UNIT_ORDER[(UNIT_ORDER.indexOf(state.units) + 1) % UNIT_ORDER.length]);
+  });
+}
 $("showGear").addEventListener("change", (e) => {
   state.showGear = e.target.checked; save("showGear", state.showGear ? "1" : "0");
   $("styleField").hidden = !state.showGear;
@@ -254,16 +263,19 @@ $("allHours").addEventListener("change", (e) => {
   if (state.data) renderHours();
 });
 
-// --- Live station card (Rio bridge) -------------------------------------------
-const LIVE_STATION = "rio";
+// --- Live cards: Rio bridge (model estimate until meteo.gr is on) + Araxos airport ---
+const LIVE_STATIONS = ["rio", "araxos"];
 const LIVE_REFRESH_MS = 5 * 60 * 1000;
+state.live = {};
 
 async function loadLive() {
-  try {
-    state.live = await api(`api/live/${LIVE_STATION}`);
-  } catch {
-    state.live = null;   // endpoint missing or server down: just hide the card
-  }
+  await Promise.all(LIVE_STATIONS.map(async (id) => {
+    try {
+      state.live[id] = await api(`api/live/${id}`);
+    } catch {
+      state.live[id] = null;   // endpoint missing or server down: skip this card
+    }
+  }));
   renderLive();
 }
 
@@ -274,42 +286,60 @@ function minutesAgo(iso) {
   return `${Math.round(mins / 60)} h ago`;
 }
 
-function renderLive() {
-  const card = $("liveCard"), data = state.live;
-  card.hidden = !data;
-  if (!data) return;
-  $("liveName").textContent = data.station.name;
-  card.classList.toggle("is-live", !!data.available);
-  const badge = $("liveBadge");
-  badge.hidden = !(data.available && data.demo);
-  badge.textContent = "Demo";
+const escapeHtml = (text) => String(text ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const body = $("liveBody"), foot = $("liveFoot");
+function liveCardHtml(data) {
+  const st = data.station;
+  const head = (badge) => `
+    <div class="live-head">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="live-title">Live @ ${escapeHtml(st.name)}</span>
+      ${badge}
+    </div>
+    ${st.note ? `<div class="live-note">${escapeHtml(st.note)}</div>` : ""}`;
+
   if (!data.available) {
-    body.innerHTML = "";
-    const msg = document.createElement("p");
-    msg.className = "live-soon";
-    msg.textContent = data.message || "Live data coming soon.";
-    body.append(msg);
-    foot.textContent = "";
-    return;
+    return `<section class="live-card">${head("")}
+      <p class="live-soon">${escapeHtml(data.message || "Live data coming soon.")}</p></section>`;
   }
+
   const o = data.observation;
+  const model = o.kind === "model";
+  const badge = data.demo ? `<span class="live-badge">Demo</span>`
+    : model ? `<span class="live-badge" title="Computed by a weather model for this spot, not measured by a station">Estimate</span>`
+    : `<span class="live-badge measured">Measured</span>`;
   const time = new Date(o.observed_at).toLocaleTimeString("en-GB",
-    { hour: "2-digit", minute: "2-digit", timeZone: data.station.timezone });
-  body.innerHTML = `
+    { hour: "2-digit", minute: "2-digit", timeZone: st.timezone });
+  const dir = o.direction_deg != null
+    ? `<span class="arrow" style="transform:rotate(${o.direction_deg}deg)" title="from ${o.direction_deg}°">↓</span> <b>${o.direction}</b>`
+    : o.variable_direction ? `<b>variable</b>` : "";
+  const extras = [
+    o.gust_kn != null ? `<span>Gusts <b>${speed(o.gust_kn)} ${unit()}</b></span>` : "",
+    o.max_gust_today_kn != null ? `<span>Max gust today <b>${speed(o.max_gust_today_kn)} ${unit()}</b>${o.max_gust_today_time ? ` (${escapeHtml(o.max_gust_today_time)})` : ""}</span>` : "",
+    o.temperature_c != null ? `<span>Air <b>${fmt(o.temperature_c)}°C</b></span>` : "",
+    o.dew_point_c != null ? `<span title="Dew point: the temperature at which the air would become saturated">Dew point <b>${fmt(o.dew_point_c)}°C</b></span>` : "",
+  ].join("");
+  const source = o.source_url
+    ? `<a href="${escapeHtml(o.source_url)}" target="_blank" rel="noopener">${escapeHtml(o.source_name)}</a>`
+    : escapeHtml(o.source_name);
+
+  return `<section class="live-card ${model ? "is-model" : "is-live"}">${head(badge)}
     <div class="live-wind">
       <span class="w live-speed" style="background:${windColor(o.wind_kn ?? 0)}">${speed(o.wind_kn)}</span>
-      <span class="live-unit">${unit()}</span>
-      ${o.direction_deg == null ? "" : `<span class="arrow" style="transform:rotate(${o.direction_deg}deg)" title="from ${o.direction_deg}°">↓</span> <b>${o.direction}</b>`}
+      ${unitButton()}${dir}
     </div>
-    <div class="live-extra">
-      ${o.gust_kn != null ? `<span>Gusts <b>${speed(o.gust_kn)} ${unit()}</b></span>` : ""}
-      ${o.max_gust_today_kn != null ? `<span>Max gust today <b>${speed(o.max_gust_today_kn)} ${unit()}</b>${o.max_gust_today_time ? ` (${o.max_gust_today_time})` : ""}</span>` : ""}
-      ${o.temperature_c == null ? "" : `<span>Air <b>${fmt(o.temperature_c)}°C</b></span>`}
-    </div>`;
-  foot.innerHTML = `${o.stale ? `<b class="live-stale">Old reading</b> · ` : ""}Measured ${time} (${minutesAgo(o.observed_at)}) · `
-    + `<a href="${data.station.provider_url}" target="_blank" rel="noopener">${data.station.provider}</a>`;
+    ${extras ? `<div class="live-extra">${extras}</div>` : ""}
+    ${model ? `<div class="live-model">Model estimate — not a measurement</div>` : ""}
+    <div class="live-foot">${o.stale ? `<b class="live-stale">Old reading</b> · ` : ""}${model ? "For" : "Measured"} ${time} (${minutesAgo(o.observed_at)}) · ${source}</div>
+  </section>`;
+}
+
+function renderLive() {
+  const box = $("liveCards");
+  const cards = LIVE_STATIONS.map((id) => state.live[id]).filter(Boolean);
+  box.hidden = !cards.length;
+  box.innerHTML = cards.map(liveCardHtml).join("");
 }
 
 // © 2026 → "2026–<this year>" automatically from next year on.
