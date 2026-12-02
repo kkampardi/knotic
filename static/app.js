@@ -1,3 +1,4 @@
+// Knotic — Author: PyCat
 // Website: talks only to our own /api — the future Android app will use the same API.
 const $ = (id) => document.getElementById(id);
 
@@ -135,6 +136,11 @@ function render() {
     <span>Waves ${fmt(day.wave_max_m, 1)} m</span>
     <span class="${day.best_window ? "best" : "muted"}">${day.best_window ? "Best " + day.best_window : "Not worth it"}</span>`;
 
+  // The server writes the joke; textContent keeps it safe as plain text.
+  $("dayQuip").hidden = !day?.quip;
+  $("dayQuipEmoji").textContent = day?.mood_emoji || "";
+  $("dayQuipText").textContent = day?.quip || "";
+
   renderHours();
 
   const credits = [...new Set(sources.filter((s) => s.ok).map((s) => s.attribution))];
@@ -213,6 +219,11 @@ $("allHours").addEventListener("change", (e) => {
   state.allHours = e.target.checked; save("allHours", state.allHours ? "1" : "0");
   if (state.data) renderHours();
 });
+
+// © 2026 → "2026–<this year>" automatically from next year on.
+const FIRST_YEAR = 2026;
+const thisYear = new Date().getFullYear();
+$("copyrightYears").textContent = thisYear > FIRST_YEAR ? `${FIRST_YEAR}–${thisYear}` : `${FIRST_YEAR}`;
 
 (async function init() {
   $("weight").value = state.weight;

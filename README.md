@@ -1,7 +1,9 @@
-# Windsurf Weather
+# Knotic
 
 Forecasts for windsurfers: wind, gusts, direction relative to the beach,
 waves, swell, sea temperature, suggested sail size and a ★ rating.
+
+**Author:** [PyCat](https://pycat.pythonanywhere.com) · © 2026 Knotic
 
 ## Getting started
 

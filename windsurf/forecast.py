@@ -1,4 +1,7 @@
-"""Collects data from all sources, merges it and adds the windsurf analysis."""
+"""Collects data from all sources, merges it and adds the windsurf analysis.
+
+Author: PyCat
+"""
 from __future__ import annotations
 
 import json
@@ -10,7 +13,7 @@ from pathlib import Path
 from statistics import mean
 from zoneinfo import ZoneInfo
 
-from . import analysis, sources
+from . import analysis, quips, sources
 
 SPOTS_FILE = Path(__file__).resolve().parent.parent / "spots.json"
 CACHE_SECONDS = 30 * 60
@@ -151,12 +154,12 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75) -> dict:
              "attribution": attr}
             for n, (_, attr) in SOURCES.items()
         ],
-        "days": _summarize_days(hours),
+        "days": _summarize_days(hours, spot["id"]),
         "hours": hours,
     }
 
 
-def _summarize_days(hours: list[dict]) -> list[dict]:
+def _summarize_days(hours: list[dict], spot_id: str) -> list[dict]:
     by_date: dict[str, list[dict]] = {}
     for h in hours:
         if h["daylight"]:
@@ -178,7 +181,7 @@ def _summarize_days(hours: list[dict]) -> list[dict]:
         winds = [h["wind_kn"] for h in hs]
         gusts = [h["gust_kn"] for h in hs if h["gust_kn"] is not None]
         waves = [h["wave_height_m"] for h in hs if h["wave_height_m"] is not None]
-        days.append({
+        day = {
             "date": date,
             "best_stars": best,
             "best_window": window,
@@ -188,5 +191,10 @@ def _summarize_days(hours: list[dict]) -> list[dict]:
             "main_direction": analysis.compass(analysis.circular_mean(
                 [h["direction_deg"] for h in hs]) or 0),
             "wave_max_m": max(waves) if waves else None,
-        })
+        }
+        mood = quips.day_mood(day, hs)
+        day["mood"] = mood
+        day["mood_emoji"] = quips.EMOJI[mood]
+        day["quip"] = quips.quip_for(mood, date, spot_id)
+        days.append(day)
     return days

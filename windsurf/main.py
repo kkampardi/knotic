@@ -1,12 +1,19 @@
-"""Web server: JSON API (for the website and the future Android app) + website."""
+"""Web server: JSON API (for the website and the future Android app) + website.
+
+Author: PyCat
+"""
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
-from . import forecast, sources
+from . import __author__, __version__, forecast, sources
 
-app = FastAPI(title="Windsurf Weather API", version="0.1")
+app = FastAPI(
+    title="Knotic API",
+    version=__version__,
+    contact={"name": __author__, "url": "https://pycat.pythonanywhere.com"},
+)
 
 
 @app.get("/api/spots")

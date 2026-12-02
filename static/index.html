@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Windsurf Weather</title>
+  <meta name="author" content="PyCat">
+  <title>Knotic · Windsurf forecast</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>🏄 Windsurf Weather</h1>
+    <h1>🏄 Knotic <span class="tagline">windsurf forecast</span></h1>
     <div class="spot-picker">
       <label for="spotSelect">Spot</label>
       <select id="spotSelect" class="big-select"></select>
@@ -40,6 +41,7 @@
       <label for="daySelect">Day</label>
       <select id="daySelect" class="big-select"></select>
       <p id="daySummary" class="day-summary"></p>
+      <p id="dayQuip" class="quip" hidden><span id="dayQuipEmoji" aria-hidden="true"></span> <span id="dayQuipText"></span></p>
     </section>
     <section id="hoursView"></section>
   </main>
@@ -48,6 +50,10 @@
     <p class="muted">Wind = average of all weather models. Agreement: ●●● models agree · ●●○ some differences · ●○○ models disagree, forecast uncertain.</p>
     <p id="sourcesInfo"></p>
     <p class="muted">Forecasts are indicative. Always check conditions at the beach before going out.</p>
+    <p class="muted copyright">
+      © <span id="copyrightYears">2026</span> Knotic · Created by
+      <a href="https://pycat.pythonanywhere.com" target="_blank" rel="noopener">PyCat</a>
+    </p>
   </footer>
 
   <script src="app.js"></script>

@@ -1,4 +1,7 @@
-"""Windsurf-specific calculations. Pure functions, no network access."""
+"""Windsurf-specific calculations. Pure functions, no network access.
+
+Author: PyCat
+"""
 from __future__ import annotations
 
 import math

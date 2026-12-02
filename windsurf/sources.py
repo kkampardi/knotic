@@ -1,5 +1,7 @@
 """Weather data sources.
 
+Author: PyCat
+
 Every source returns hourly data keyed by UTC hour ("YYYY-MM-DDTHH:00"),
 so sources with different time zones line up. To add a source (e.g.
 meteo.gr once permission is granted), write a function with the same
@@ -16,7 +18,7 @@ TIMEOUT = 15
 MS_TO_KN = 1.943844
 # MET Norway asks apps to identify themselves; set WINDSURF_CONTACT to
 # your site or e-mail to follow their terms of service.
-USER_AGENT = "windsurf-weather/0.1 " + os.environ.get("WINDSURF_CONTACT", "(personal project)")
+USER_AGENT = "knotic/0.1 " + os.environ.get("WINDSURF_CONTACT", "(personal project)")
 
 
 class SourceError(Exception):
