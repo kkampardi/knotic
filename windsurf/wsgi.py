@@ -19,7 +19,7 @@ import traceback
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from . import analysis, forecast, sources
+from . import analysis, forecast, live, sources
 
 # No threads on this path: fetch the weather sources one after another.
 forecast.PARALLEL_FETCH = False
@@ -106,6 +106,11 @@ def application(environ, start_response):
     try:
         if path == "/api/spots":
             return _json(start_response, forecast.load_spots())
+        if path.startswith("/api/live/"):
+            data = live.get_live(path[len("/api/live/"):].strip("/"))
+            if data is None:
+                return _error(start_response, "404 Not Found", "Unknown station")
+            return _json(start_response, data)
         if path == "/api/styles":
             return _json(start_response, [{"id": k, "label": v["label"]} for k, v in analysis.STYLES.items()])
         if path.startswith("/api/forecast/"):

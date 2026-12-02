@@ -62,6 +62,7 @@ function setUnits(u) {
   save("units", u);
   $("units").value = u;
   if (state.data) render();
+  renderLive();
 }
 
 const AGREEMENT = { high: ["●●●", "good"], medium: ["●●○", "fair"], low: ["●○○", "poor"] };
@@ -253,6 +254,63 @@ $("allHours").addEventListener("change", (e) => {
   if (state.data) renderHours();
 });
 
+// --- Live station card (Rio bridge) -------------------------------------------
+const LIVE_STATION = "rio";
+const LIVE_REFRESH_MS = 5 * 60 * 1000;
+
+async function loadLive() {
+  try {
+    state.live = await api(`api/live/${LIVE_STATION}`);
+  } catch {
+    state.live = null;   // endpoint missing or server down: just hide the card
+  }
+  renderLive();
+}
+
+function minutesAgo(iso) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  return `${Math.round(mins / 60)} h ago`;
+}
+
+function renderLive() {
+  const card = $("liveCard"), data = state.live;
+  card.hidden = !data;
+  if (!data) return;
+  $("liveName").textContent = data.station.name;
+  card.classList.toggle("is-live", !!data.available);
+  const badge = $("liveBadge");
+  badge.hidden = !(data.available && data.demo);
+  badge.textContent = "Demo";
+
+  const body = $("liveBody"), foot = $("liveFoot");
+  if (!data.available) {
+    body.innerHTML = "";
+    const msg = document.createElement("p");
+    msg.className = "live-soon";
+    msg.textContent = data.message || "Live data coming soon.";
+    body.append(msg);
+    foot.textContent = "";
+    return;
+  }
+  const o = data.observation;
+  const time = new Date(o.observed_at).toLocaleTimeString("en-GB",
+    { hour: "2-digit", minute: "2-digit", timeZone: data.station.timezone });
+  body.innerHTML = `
+    <div class="live-wind">
+      <span class="w live-speed" style="background:${windColor(o.wind_kn ?? 0)}">${speed(o.wind_kn)}</span>
+      <span class="live-unit">${unit()}</span>
+      ${o.direction_deg == null ? "" : `<span class="arrow" style="transform:rotate(${o.direction_deg}deg)" title="from ${o.direction_deg}°">↓</span> <b>${o.direction}</b>`}
+    </div>
+    <div class="live-extra">
+      <span>Gusts <b>${speed(o.gust_kn)} ${unit()}</b></span>
+      ${o.temperature_c == null ? "" : `<span>Air <b>${fmt(o.temperature_c)}°C</b></span>`}
+    </div>`;
+  foot.innerHTML = `Measured ${time} (${minutesAgo(o.observed_at)}) · `
+    + `<a href="${data.station.provider_url}" target="_blank" rel="noopener">${data.station.provider}</a>`;
+}
+
 // © 2026 → "2026–<this year>" automatically from next year on.
 const FIRST_YEAR = 2026;
 const thisYear = new Date().getFullYear();
@@ -276,4 +334,6 @@ $("copyrightYears").textContent = thisYear > FIRST_YEAR ? `${FIRST_YEAR}–${thi
   if (!state.spots.some((s) => s.id === state.spotId)) state.spotId = state.spots[0]?.id;
   renderSpots();
   refresh();
+  loadLive();
+  setInterval(loadLive, LIVE_REFRESH_MS);
 })();

@@ -51,7 +51,7 @@ import threading
 
 import pytest
 
-from windsurf import forecast
+from windsurf import forecast, sources
 
 
 @pytest.fixture
@@ -124,3 +124,54 @@ def test_post_is_rejected():
     got = {}
     APP(environ, lambda s, h, e=None: got.setdefault("s", s))
     assert got["s"].startswith("405")
+
+
+# --- live station endpoint --------------------------------------------------------
+
+from windsurf import live
+
+
+@pytest.fixture
+def clean_live(monkeypatch):
+    monkeypatch.delenv("KNOTIC_LIVE_DEMO", raising=False)
+    monkeypatch.setattr(live, "FETCHERS", {})
+    live._cache.clear()
+
+
+def test_live_rio_not_available_yet(clean_live):
+    status, _, body = _call(APP, "/knotic/api/live/rio")
+    data = json.loads(body)
+    assert status.startswith("200") and data["available"] is False
+    assert "meteo.gr" in data["message"] and data["station"]["name"] == "Rio Bridge"
+
+
+def test_live_unknown_station_404(clean_live):
+    assert _call(APP, "/knotic/api/live/atlantis")[0].startswith("404")
+
+
+def test_live_demo_mode(clean_live, monkeypatch, no_threads):
+    monkeypatch.setenv("KNOTIC_LIVE_DEMO", "1")
+    data = json.loads(_call(APP, "/knotic/api/live/rio")[2])
+    assert data["available"] and data["demo"]
+    obs = data["observation"]
+    assert obs["direction"] == "WNW" and obs["beaufort"] == 5
+
+
+def test_live_registered_fetcher_and_failure(clean_live, monkeypatch):
+    calls = []
+    def fake(station):
+        calls.append(station["id"])
+        return {"observed_at": "2026-12-02T12:00:00+00:00", "wind_kn": 21.0,
+                "gust_kn": 27.0, "direction_deg": 270, "temperature_c": 15.0}
+    monkeypatch.setitem(live.FETCHERS, "rio", fake)
+    first = json.loads(_call(APP, "/knotic/api/live/rio")[2])
+    second = json.loads(_call(APP, "/knotic/api/live/rio")[2])
+    assert first["available"] and not first["demo"] and first["observation"]["direction"] == "W"
+    assert second == first and calls == ["rio"]          # served from the 5-minute cache
+
+    live._cache.clear()
+    def broken(station):
+        raise sources.SourceError("down")
+    monkeypatch.setitem(live.FETCHERS, "rio", broken)
+    data = json.loads(_call(APP, "/knotic/api/live/rio")[2])
+    assert data["available"] is False and "temporarily" in data["message"]

@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
-from . import __author__, __version__, analysis, forecast, sources
+from . import __author__, __version__, analysis, forecast, live, sources
 
 app = FastAPI(
     title="Knotic API",
@@ -20,6 +20,15 @@ app = FastAPI(
 @app.get("/api/spots")
 def list_spots():
     return forecast.load_spots()
+
+
+@app.get("/api/live/{station_id}")
+def get_live(station_id: str):
+    """Latest live observation from a weather station (e.g. rio)."""
+    data = live.get_live(station_id)
+    if data is None:
+        raise HTTPException(404, "Unknown station")
+    return data
 
 
 @app.get("/api/styles")

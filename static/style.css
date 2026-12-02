@@ -157,3 +157,36 @@ footer a { color: var(--accent); }
 .footer-brand img { flex-shrink: 0; }
 .footer-name { font-size: 1.3rem; }
 .copyright { margin-top: 12px !important; }
+
+/* --- Header: brand on the left, live station card top-right ---------------- */
+.header-top { display: grid; gap: 4px 20px; margin-bottom: 4px; }
+@media (min-width: 720px) {
+  .header-top { grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); align-items: start; }
+}
+.live-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 14px; margin-bottom: 14px; font-size: 0.9rem;
+}
+.live-head { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.live-card.is-live .live-dot { background: #1f9d55; animation: live-pulse 2s infinite; }
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(31, 157, 85, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(31, 157, 85, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(31, 157, 85, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .live-card.is-live .live-dot { animation: none; } }
+.live-badge {
+  margin-left: auto; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+  background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border);
+  border-radius: 999px; padding: 1px 7px;
+}
+.live-body { margin-top: 6px; }
+.live-wind { display: flex; align-items: center; gap: 6px; }
+.live-speed { font-size: 1.5rem; padding: 2px 8px; color: #111; }
+.live-unit { color: var(--muted); margin-right: 6px; }
+.live-extra { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--muted); }
+.live-extra b { color: var(--text); }
+.live-soon { margin: 0; color: var(--muted); }
+.live-foot { margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+.live-foot a { color: var(--accent); }
