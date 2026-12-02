@@ -92,7 +92,13 @@ h2 { font-size: 1.15rem; margin: 20px 0 8px; }
 #status { color: var(--muted); }
 #status.error { color: var(--danger); }
 .note { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-#spotInfo .note { margin: 6px 0 0; max-width: 420px; font-size: 0.9rem; }
+/* Spot dropdown + spot note: stacked on phones, side by side on wider screens. */
+.spot-row { display: grid; gap: 6px; }
+#spotInfo .note { margin: 0; max-width: 420px; font-size: 0.9rem; }
+@media (min-width: 720px) {
+  .spot-row { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: 12px; }
+  #spotInfo .note { max-width: none; }
+}
 
 .day-picker { margin-top: 14px; }
 .day-summary {

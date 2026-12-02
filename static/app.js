@@ -127,7 +127,7 @@ async function refresh() {
 function render() {
   const { spot, days, sources } = state.data;
 
-  $("spotInfo").innerHTML = spot.notes ? `<p class="note">ℹ️ ${spot.notes}</p>` : "";
+  $("spotInfo").innerHTML = spot.notes ? `<p class="note">${spot.notes}</p>` : "";
 
   // Day picker: each option shows the date, rating and wind at a glance.
   $("daySelect").innerHTML = days.map((d) => {
@@ -166,12 +166,12 @@ function renderGear(gear) {
   box.hidden = !gear || !state.showGear;
   if (box.hidden) return;
   const items = [];
-  if (gear.sail_m2) items.push(`<div><span class="gear-label">⛵ Rig</span> <b>${rangeText(gear.sail_m2, 1, " m²")}</b></div>`);
-  if (gear.board_l) items.push(`<div><span class="gear-label">🏄 Board</span> <b>${rangeText(gear.board_l, 0, " L")}</b> · ${gear.board_type}</div>`);
+  if (gear.sail_m2) items.push(`<div><span class="gear-label">Rig</span> <b>${rangeText(gear.sail_m2, 1, " m²")}</b></div>`);
+  if (gear.board_l) items.push(`<div><span class="gear-label">Board</span> <b>${rangeText(gear.board_l, 0, " L")}</b> · ${gear.board_type}</div>`);
   box.innerHTML = `
     <div class="gear-title">Gear for ${state.weight} kg · ${styleLabel()}</div>
     ${items.join("")}
-    ${gear.note ? `<div class="gear-note">💡 ${gear.note}</div>` : ""}`;
+    ${gear.note ? `<div class="gear-note">${gear.note}</div>` : ""}`;
 }
 
 function renderHours() {
@@ -216,7 +216,7 @@ function renderHours() {
       </tbody>
     </table></div>
     ${warnings.size ? `<ul class="warn-list">${[...warnings.values()].map((w) =>
-      `<li class="${DANGER.has(w.code) ? "danger" : ""}">⚠️ ${w.text} (${w.hours[0]}–${w.hours[w.hours.length - 1]})</li>`).join("")}</ul>` : ""}`;
+      `<li class="${DANGER.has(w.code) ? "danger" : ""}">${w.text} (${w.hours[0]}–${w.hours[w.hours.length - 1]})</li>`).join("")}</ul>` : ""}`;
 }
 
 // --- events ---
