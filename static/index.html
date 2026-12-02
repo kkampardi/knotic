@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windsurf Weather</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🏄 Windsurf Weather</h1>
+    <div class="spot-picker">
+      <label for="spotSelect">Spot</label>
+      <select id="spotSelect" class="big-select"></select>
+    </div>
+    <div class="controls">
+      <label>Weight <input id="weight" type="number" min="30" max="150" step="1" value="75"> kg</label>
+      <label>Wind in
+        <select id="units">
+          <option value="kn" selected>knots</option>
+          <option value="kmh">km/h</option>
+          <option value="bft">Beaufort</option>
+        </select>
+      </label>
+      <label>Days
+        <select id="days">
+          <option value="3" selected>3</option>
+          <option value="5">5</option>
+          <option value="7">7</option>
+        </select>
+      </label>
+      <label class="check"><input id="allHours" type="checkbox"> Show night hours</label>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" role="status">Loading…</p>
+    <section id="spotInfo"></section>
+    <section class="day-picker">
+      <label for="daySelect">Day</label>
+      <select id="daySelect" class="big-select"></select>
+      <p id="daySummary" class="day-summary"></p>
+    </section>
+    <section id="hoursView"></section>
+  </main>
+
+  <footer>
+    <p class="muted">Wind = average of all weather models. Agreement: ●●● models agree · ●●○ some differences · ●○○ models disagree, forecast uncertain.</p>
+    <p id="sourcesInfo"></p>
+    <p class="muted">Forecasts are indicative. Always check conditions at the beach before going out.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

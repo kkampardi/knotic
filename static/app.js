@@ -1,0 +1,232 @@
+// Website: talks only to our own /api — the future Android app will use the same API.
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  spots: [],
+  spotId: load("spotId"),
+  weight: Number(load("weight")) || 75,
+  days: Number(load("days")) || 3,
+  allHours: load("allHours") === "1",
+  units: ["kn", "kmh", "bft"].includes(load("units")) ? load("units") : "kn",
+  data: null,
+  selectedDate: null,
+};
+
+function load(key) { try { return localStorage.getItem("ws." + key); } catch { return null; } }
+function save(key, val) { try { localStorage.setItem("ws." + key, val); } catch { /* ignore */ } }
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DANGER = new Set(["offshore", "storm"]);
+
+// --- wind units: the API always sends knots; we convert for display ---
+const KN_TO_KMH = 1.852;
+const BEAUFORT_LIMITS_KN = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64];
+const UNIT_LABEL = { kn: "kn", kmh: "km/h", bft: "Bft" };
+
+function beaufort(kn) {
+  const i = BEAUFORT_LIMITS_KN.findIndex((limit) => kn < limit);
+  return i === -1 ? 12 : i;
+}
+
+function speed(kn) {
+  if (kn === null || kn === undefined) return "–";
+  if (state.units === "kmh") return Math.round(kn * KN_TO_KMH);
+  if (state.units === "bft") return beaufort(kn);
+  return Math.round(kn);
+}
+
+function speedRange(minKn, maxKn) {
+  const lo = speed(minKn), hi = speed(maxKn);
+  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
+const unit = () => UNIT_LABEL[state.units];
+const UNIT_ORDER = ["kn", "kmh", "bft"];
+
+// Clickable unit in the table header: kn → km/h → Bft → kn.
+function unitButton() {
+  return `<button type="button" class="unit-btn" data-action="cycle-unit"
+    title="Change unit (kn / km/h / Bft)">${unit()} ⇄</button>`;
+}
+
+function setUnits(u) {
+  state.units = u;
+  save("units", u);
+  $("units").value = u;
+  if (state.data) render();
+}
+
+const AGREEMENT = { high: ["●●●", "good"], medium: ["●●○", "fair"], low: ["●○○", "poor"] };
+
+function agreementBadge(h) {
+  const a = AGREEMENT[h.agreement];
+  if (!a) return "–";
+  return `<span class="agree agree-${h.agreement}"
+    title="${h.model_count} models, spread ±${h.model_stdev_kn} kn">${a[0]}</span>`;
+}
+
+// Windguru-like colours for wind speed (knots).
+function windColor(kn) {
+  const stops = [[0, "#ffffff"], [5, "#d6f5ff"], [10, "#8be0ff"], [14, "#5fe08a"],
+                 [18, "#ffe14d"], [22, "#ffa23a"], [28, "#ff5a4d"], [35, "#e03ad2"]];
+  let c = stops[0][1];
+  for (const [limit, color] of stops) if (kn >= limit) c = color;
+  return c;
+}
+
+function stars(n) {
+  return `<span class="stars" aria-label="${n} out of 5">${"★".repeat(n)}<span class="off">${"★".repeat(5 - n)}</span></span>`;
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso + "T12:00");
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+const fmt = (v, digits = 0) => (v === null || v === undefined ? "–" : Number(v).toFixed(digits));
+
+async function api(path) {
+  const res = await fetch(path);
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).detail || msg; } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+function renderSpots() {
+  $("spotSelect").innerHTML = state.spots.map((s) =>
+    `<option value="${s.id}" ${s.id === state.spotId ? "selected" : ""}>${s.name}</option>`).join("");
+}
+
+async function refresh() {
+  $("status").className = "";
+  $("status").textContent = "Loading forecast…";
+  try {
+    const q = `days=${state.days}&weight=${state.weight}`;
+    state.data = await api(`/api/forecast/${encodeURIComponent(state.spotId)}?${q}`);
+    const dates = state.data.days.map((d) => d.date);
+    if (!dates.includes(state.selectedDate)) state.selectedDate = dates[0] || null;
+    $("status").textContent = `Updated: ${state.data.generated_at.replace("T", " ").slice(0, 16)}`;
+    render();
+  } catch (err) {
+    $("status").className = "error";
+    $("status").textContent = `Could not load the forecast: ${err.message}`;
+  }
+}
+
+function render() {
+  const { spot, days, sources } = state.data;
+
+  $("spotInfo").innerHTML = spot.notes ? `<p class="note">ℹ️ ${spot.notes}</p>` : "";
+
+  // Day picker: each option shows the date, rating and wind at a glance.
+  $("daySelect").innerHTML = days.map((d) => {
+    const label = `${fmtDate(d.date)}  ${"★".repeat(d.best_stars)}${"☆".repeat(5 - d.best_stars)}  ` +
+      `${speedRange(d.wind_min_kn, d.wind_max_kn)} ${unit()} ${d.main_direction}`;
+    return `<option value="${d.date}" ${d.date === state.selectedDate ? "selected" : ""}>${label}</option>`;
+  }).join("");
+
+  const day = days.find((d) => d.date === state.selectedDate);
+  $("daySummary").innerHTML = !day ? "" : `
+    <span>Gusts up to ${speed(day.gust_max_kn)} ${unit()}</span>
+    <span>Waves ${fmt(day.wave_max_m, 1)} m</span>
+    <span class="${day.best_window ? "best" : "muted"}">${day.best_window ? "Best " + day.best_window : "Not worth it"}</span>`;
+
+  renderHours();
+
+  const credits = [...new Set(sources.filter((s) => s.ok).map((s) => s.attribution))];
+  const down = sources.filter((s) => !s.ok).map((s) =>
+    `<span style="color:var(--danger)">${s.name} (unavailable)</span>`);
+  $("sourcesInfo").innerHTML = "Sources: " + [...credits, ...down].join(" · ");
+}
+
+function renderHours() {
+  const hours = state.data.hours.filter((h) =>
+    h.time.startsWith(state.selectedDate) && (state.allHours || h.daylight));
+  if (!hours.length) { $("hoursView").innerHTML = ""; return; }
+
+  const row = (label, cell) =>
+    `<tr><th scope="row">${label}</th>${hours.map((h) =>
+      `<td class="${h.daylight ? "" : "night"}">${cell(h)}</td>`).join("")}</tr>`;
+
+  // Models can differ per hour (some don't forecast as far ahead), so collect all.
+  const modelNames = [...new Set(hours.flatMap((h) => Object.keys(h.wind_by_model)))];
+  const warnings = new Map();
+  hours.forEach((h) => h.warnings.forEach((w) => {
+    if (!warnings.has(w.code)) warnings.set(w.code, { ...w, hours: [] });
+    warnings.get(w.code).hours.push(h.time.slice(11, 16));
+  }));
+
+  $("hoursView").innerHTML = `
+    <h2>Hourly</h2>
+    <div class="table-wrap"><table>
+      <thead>${row("Time", (h) => h.time.slice(11, 16))}</thead>
+      <tbody>
+        ${row(`Wind ${unitButton()}`, (h) => `<span class="w" style="background:${windColor(h.wind_kn)};color:#111;padding:2px 5px">${speed(h.wind_kn)}</span>`)}
+        ${row(`Gusts ${unitButton()}`, (h) => `<span class="w" style="background:${windColor(h.gust_kn ?? 0)};color:#111;padding:2px 5px">${speed(h.gust_kn)}</span>`)}
+        ${state.units === "bft" ? "" : row("Beaufort", (h) => h.beaufort)}
+        ${row("Direction", (h) => h.direction_deg === null ? "–" :
+          `<span class="arrow" style="transform:rotate(${h.direction_deg}deg)" title="from ${h.direction_deg}°">↓</span> ${h.direction}`)}
+        ${row("To shore", (h) => h.shore === "offshore" ? `<b style="color:var(--danger)">offshore</b>` :
+          (h.shore || "–").replace("_", "-"))}
+        ${row("Agreement", (h) => agreementBadge(h))}
+        ${modelNames.map((n) => row(`<span class="model">· ${n}</span>`, (h) => speed(h.wind_by_model[n]))).join("")}
+        ${row("Waves (m)", (h) => fmt(h.wave_height_m, 1))}
+        ${row("Period (s)", (h) => fmt(h.wave_period_s, 1))}
+        ${row("Swell (m)", (h) => fmt(h.swell_height_m, 1))}
+        ${row("Sea °C", (h) => fmt(h.sea_temperature_c))}
+        ${row("Air °C", (h) => fmt(h.temperature_c))}
+        ${row("Rain (mm)", (h) => fmt(h.precipitation_mm, 1))}
+        ${row(`Sail (${state.weight} kg)`, (h) => h.sail_m2 ? fmt(h.sail_m2, 1) + " m²" : "–")}
+        ${row("Rating", (h) => stars(h.stars))}
+      </tbody>
+    </table></div>
+    ${warnings.size ? `<ul class="warn-list">${[...warnings.values()].map((w) =>
+      `<li class="${DANGER.has(w.code) ? "danger" : ""}">⚠️ ${w.text} (${w.hours[0]}–${w.hours[w.hours.length - 1]})</li>`).join("")}</ul>` : ""}`;
+}
+
+// --- events ---
+$("spotSelect").addEventListener("change", (e) => {
+  state.spotId = e.target.value; save("spotId", state.spotId);
+  refresh();
+});
+$("daySelect").addEventListener("change", (e) => {
+  state.selectedDate = e.target.value;
+  render();
+});
+$("weight").addEventListener("change", (e) => {
+  const w = Math.min(150, Math.max(30, Number(e.target.value) || 75));
+  e.target.value = w; state.weight = w; save("weight", w); refresh();
+});
+$("days").addEventListener("change", (e) => {
+  state.days = Number(e.target.value); save("days", state.days); refresh();
+});
+$("units").addEventListener("change", (e) => setUnits(e.target.value));
+$("hoursView").addEventListener("click", (e) => {
+  if (!e.target.closest("[data-action=cycle-unit]")) return;
+  setUnits(UNIT_ORDER[(UNIT_ORDER.indexOf(state.units) + 1) % UNIT_ORDER.length]);
+});
+$("allHours").addEventListener("change", (e) => {
+  state.allHours = e.target.checked; save("allHours", state.allHours ? "1" : "0");
+  if (state.data) renderHours();
+});
+
+(async function init() {
+  $("weight").value = state.weight;
+  $("days").value = String(state.days);
+  $("allHours").checked = state.allHours;
+  $("units").value = state.units;
+  try {
+    state.spots = await api("/api/spots");
+  } catch (err) {
+    $("status").className = "error";
+    $("status").textContent = `The server is not responding: ${err.message}`;
+    return;
+  }
+  if (!state.spots.some((s) => s.id === state.spotId)) state.spotId = state.spots[0]?.id;
+  renderSpots();
+  refresh();
+})();

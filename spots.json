@@ -1,0 +1,29 @@
+[
+  {
+    "id": "drepano",
+    "name": "Drepano (Achaia)",
+    "lat": 38.333,
+    "lon": 21.842,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 0,
+    "notes": "Best with W/NW winds."
+  },
+  {
+    "id": "plaz-patras",
+    "name": "Patras Beach (Plaz)",
+    "lat": 38.282,
+    "lon": 21.750,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 315,
+    "notes": "Best with N/NE winds."
+  },
+  {
+    "id": "mavri-miti",
+    "name": "Mavri Miti (Araxos)",
+    "lat": 38.190,
+    "lon": 21.420,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 60,
+    "notes": "For experienced riders, with strong easterlies. APPROXIMATE COORDINATES — to be confirmed."
+  }
+]
