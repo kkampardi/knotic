@@ -113,7 +113,7 @@ async function refresh() {
   $("status").textContent = "Loading forecast…";
   try {
     const q = `days=${state.days}&weight=${state.weight}&style=${state.style}`;
-    state.data = await api(`/api/forecast/${encodeURIComponent(state.spotId)}?${q}`);
+    state.data = await api(`api/forecast/${encodeURIComponent(state.spotId)}?${q}`);
     const dates = state.data.days.map((d) => d.date);
     if (!dates.includes(state.selectedDate)) state.selectedDate = dates[0] || null;
     $("status").textContent = `Updated: ${state.data.generated_at.replace("T", " ").slice(0, 16)}`;
@@ -267,7 +267,7 @@ $("copyrightYears").textContent = thisYear > FIRST_YEAR ? `${FIRST_YEAR}–${thi
   $("styleField").hidden = !state.showGear;
   $("units").value = state.units;
   try {
-    state.spots = await api("/api/spots");
+    state.spots = await api("api/spots");
   } catch (err) {
     $("status").className = "error";
     $("status").textContent = `The server is not responding: ${err.message}`;

@@ -3,3 +3,4 @@ uvicorn[standard]
 requests
 pytest
 httpx
+a2wsgi

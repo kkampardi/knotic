@@ -64,3 +64,38 @@ MET Norway asks every app to identify itself with contact details:
 To add a source: write a function in `sources.py` that returns
 `{"hours": {"YYYY-MM-DDTHH:00" (UTC): {...}}}` and register it in
 `SOURCES` in `forecast.py`.
+
+## Deploy on PythonAnywhere next to an existing site (`/knotic`)
+
+Knotic can live under `https://pycat.pythonanywhere.com/knotic/` inside the
+existing (Django/Wagtail) web app. The two projects stay in separate git repos;
+they only meet in PythonAnywhere's WSGI config file.
+
+```
+/home/pycat/pycat/    ← portfolio repo (unchanged)
+/home/pycat/knotic/   ← this repo
+```
+
+1. In a Bash console:
+   ```bash
+   cd ~ && git clone <knotic-repo-url> knotic
+   workon <your-portfolio-virtualenv>        # the venv the web app already uses
+   pip install -r ~/knotic/requirements.txt  # fastapi, requests, a2wsgi, ...
+   ```
+2. **Web** tab → open the WSGI configuration file
+   (`/var/www/pycat_pythonanywhere_com_wsgi.py`). Keep everything that sets up
+   Django, and replace the last `application = ...` line with:
+   ```python
+   sys.path.insert(0, "/home/pycat/knotic")
+   from windsurf.wsgi import mount
+   application = mount(get_wsgi_application(), "/knotic")
+   ```
+   (`mount` sends `/knotic/...` to Knotic and everything else to Django.)
+3. Click **Reload** on the Web tab and open `https://pycat.pythonanywhere.com/knotic/`.
+
+Updating later: `cd ~/knotic && git pull`, then **Reload**.
+Errors show up in the web app's error log (link on the Web tab).
+
+Knotic serves its own files (page, images, font) — no static-file mapping is
+needed. Free accounts can only reach allowlisted sites; Open-Meteo and
+MET Norway are on the list.
