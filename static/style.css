@@ -20,6 +20,8 @@
   --brand-turquoise: #19B3B1;
   --brand-orange: #FF7A2F;
   --warn: #b25b00;
+  --warn-bg: #fff4e5;
+  --warn-border: #f3d3a8;
   --danger: #c0262d;
   --star: #e3a400;
 }
@@ -32,6 +34,8 @@
     --border: #2b3946;
     --accent: #19B3B1;     /* turquoise reads better on dark */
     --warn: #f0a24a;
+    --warn-bg: #2a2015;
+    --warn-border: #5a4122;
     --danger: #ff6b70;
     --star: #f5c542;
   }
@@ -96,12 +100,12 @@ h2 { font-size: 1.15rem; margin: 20px 0 8px; }
 #status { color: var(--muted); }
 #status.error { color: var(--danger); }
 .note { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-/* Spot dropdown + spot note: stacked on phones, side by side on wider screens. */
-.spot-row { display: grid; gap: 6px; }
-#spotInfo .note { margin: 0; max-width: 420px; font-size: 0.9rem; }
-@media (min-width: 720px) {
-  .spot-row { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: 12px; }
-  #spotInfo .note { max-width: none; }
+/* Spot note: always under the spot dropdown, styled as a warning. */
+.spot-row { display: grid; gap: 6px; max-width: 420px; }
+#spotInfo .note {
+  margin: 0; font-size: 0.9rem;
+  color: var(--warn); background: var(--warn-bg);
+  border: 1px solid var(--warn-border); border-left: 4px solid var(--warn);
 }
 
 .day-picker { margin-top: 14px; }

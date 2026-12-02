@@ -127,7 +127,7 @@ async function refresh() {
 function render() {
   const { spot, days, sources } = state.data;
 
-  $("spotInfo").innerHTML = spot.notes ? `<p class="note">${spot.notes}</p>` : "";
+  $("spotInfo").innerHTML = spot.notes ? `<p class="note" role="note"><strong>Heads up:</strong> ${spot.notes}</p>` : "";
 
   // Day picker: each option shows the date, rating and wind at a glance.
   $("daySelect").innerHTML = days.map((d) => {
