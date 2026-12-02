@@ -62,3 +62,60 @@ def test_model_agreement():
     assert analysis.model_agreement([14, 15, 16])[0] == "high"
     assert analysis.model_agreement([10, 15, 18])[0] == "medium"
     assert analysis.model_agreement([5, 20])[0] == "low"
+
+
+def test_gear_good_wind():
+    g = analysis.gear(16, 20, 75)
+    assert g["sail_m2"] == [5.0, 6.3]               # 20 kn → 5.0, 16 kn → 6.3
+    assert g["board_type"] == "Freeride / freemove"
+    assert g["board_l"] == [115, 135]               # 75 kg + 40..60 L
+
+
+def test_gear_light_wind_suggests_foil():
+    g = analysis.gear(9, 11, 75)
+    assert g["board_type"] == "Big freeride or foil"
+    assert "foil" in g["note"]
+
+
+def test_gear_no_planing():
+    g = analysis.gear(3, 6, 80)
+    assert g["sail_m2"] is None and "SUP" in g["note"]
+
+
+def test_gear_storm():
+    assert "Stay on the beach" in analysis.gear(25, 36, 75)["note"]
+
+
+def test_gear_heavier_rider_needs_bigger_kit():
+    light, heavy = analysis.gear(18, 18, 60), analysis.gear(18, 18, 95)
+    assert heavy["sail_m2"][0] > light["sail_m2"][0]
+    assert heavy["board_l"][0] > light["board_l"][0]
+
+
+def test_style_changes_sail_size():
+    free = analysis.sail_size(20, 75)
+    assert analysis.sail_size(20, 75, "race") > free
+    assert analysis.sail_size(20, 75, "wave") < analysis.sail_size(20, 75, "freestyle") < free
+
+
+def test_style_sail_limits():
+    assert analysis.sail_size(10, 100, "wave") == 6.0      # wave sails stop at 6.0
+    assert analysis.sail_size(30, 50, "race") == 5.0       # race sails start at 5.0
+
+
+def test_style_boards():
+    assert analysis.gear(17, 21, 75, "race")["board_type"] == "Medium slalom"
+    assert analysis.gear(17, 21, 75, "freestyle")["board_type"] == "Freestyle"
+    wave = analysis.gear(17, 21, 75, "wave")
+    assert wave["board_type"] == "Wave" and wave["board_l"] == [80, 95]
+
+
+def test_style_too_light_note():
+    assert "wave sailing" in analysis.gear(11, 13, 75, "wave")["note"]
+    assert analysis.gear(11, 13, 75, "race")["note"] is None   # race is fine at 12 kn
+
+
+def test_every_style_has_a_board_for_any_wind():
+    for style in analysis.STYLES:
+        for wind in (3, 9, 13, 17, 21, 27, 33):
+            assert analysis.gear(wind, wind, 75, style)["board_type"]

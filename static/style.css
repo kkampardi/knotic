@@ -1,10 +1,24 @@
+/* Fredoka (SIL Open Font License, see fonts/OFL.txt) — bundled, no Google Fonts call. */
+@font-face {
+  font-family: "Fredoka"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("fonts/fredoka-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fredoka"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("fonts/fredoka-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --bg: #f4f7fa;
   --card: #ffffff;
   --text: #14202b;
   --muted: #5d6b78;
   --border: #d9e1e8;
-  --accent: #0a6fb8;
+  --accent: #0B4F7A;       /* Knotic ocean blue */
+  --brand-turquoise: #19B3B1;
+  --brand-orange: #FF7A2F;
   --warn: #b25b00;
   --danger: #c0262d;
   --star: #e3a400;
@@ -16,7 +30,7 @@
     --text: #e6edf3;
     --muted: #93a1ae;
     --border: #2b3946;
-    --accent: #4aa8ec;
+    --accent: #19B3B1;     /* turquoise reads better on dark */
     --warn: #f0a24a;
     --danger: #ff6b70;
     --star: #f5c542;
@@ -24,20 +38,37 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 15px/1.45 Fredoka, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 header { padding-top: 16px; }
-h1 { font-size: 1.4rem; margin: 0 0 12px; }
-h1 .tagline { font-size: 0.85rem; font-weight: 400; color: var(--muted); margin-left: 4px; }
-.quip {
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.brand-icon { width: 44px; height: 44px; border-radius: 11px; }
+.wordmark, .footer-name {
+  font-family: Fredoka, system-ui, sans-serif; font-weight: 700; color: var(--accent);
+  display: inline-flex; align-items: center; line-height: 1;
+}
+.wordmark { font-size: 2rem; }
+.knot { width: 0.62em; height: 0.62em; margin: 0.12em 0.02em 0; }
+.tagline { font-size: 0.85rem; font-weight: 400; color: var(--muted); align-self: flex-end; margin-bottom: 4px; }
+.gear {
   margin: 10px 0 0; padding: 10px 14px; max-width: 640px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  display: grid; gap: 4px;
+}
+.gear-title { font-weight: 600; color: var(--muted); font-size: 0.85rem; }
+.gear-label { display: inline-block; min-width: 5.5em; }
+.gear-note { color: var(--muted); font-size: 0.9rem; }
+.quip {
+  display: flex; align-items: center; gap: 12px;
+  margin: 10px 0 0; padding: 8px 14px; max-width: 640px;
   background: var(--card); border: 1px solid var(--border);
-  border-left: 4px solid var(--accent); border-radius: 10px;
+  border-left: 4px solid var(--brand-orange); border-radius: 10px;
   font-style: italic;
 }
 h2 { font-size: 1.15rem; margin: 20px 0 8px; }
@@ -61,6 +92,7 @@ h2 { font-size: 1.15rem; margin: 20px 0 8px; }
 #status { color: var(--muted); }
 #status.error { color: var(--danger); }
 .note { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+#spotInfo .note { margin: 6px 0 0; max-width: 420px; font-size: 0.9rem; }
 
 .day-picker { margin-top: 14px; }
 .day-summary {
@@ -101,4 +133,10 @@ td.night { opacity: 0.55; }
 footer { padding-top: 20px; padding-bottom: 30px; }
 footer p { margin: 4px 0; }
 footer a { color: var(--accent); }
+.quip p { margin: 0; }
+.subtitle { margin: -6px 0 14px; color: var(--muted); font-size: 0.95rem; }
+.quip img { flex-shrink: 0; }
+.footer-brand { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.footer-brand img { flex-shrink: 0; }
+.footer-name { font-size: 1.3rem; }
 .copyright { margin-top: 12px !important; }

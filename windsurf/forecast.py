@@ -72,7 +72,8 @@ def _r(value, digits=1):
     return None if value is None else round(value, digits)
 
 
-def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75) -> dict:
+def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
+                   style: str = analysis.DEFAULT_STYLE) -> dict:
     raw = _fetch_all(spot, days)
     wind_ok = [n for n in WIND_SOURCES if "error" not in raw[n]]
     if not wind_ok:
@@ -140,7 +141,7 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75) -> dict:
             "swell_height_m": _r(w.get("swell_wave_height")),
             "swell_period_s": _r(w.get("swell_wave_period")),
             "sea_temperature_c": _r(w.get("sea_surface_temperature")),
-            "sail_m2": analysis.sail_size(wind, weight_kg),
+            "sail_m2": analysis.sail_size(wind, weight_kg, style),
             "stars": stars,
             "warnings": warnings,
         })
@@ -148,18 +149,20 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75) -> dict:
     return {
         "spot": spot,
         "weight_kg": weight_kg,
+        "style": style,
         "generated_at": datetime.now(tz).isoformat(timespec="minutes"),
         "sources": [
             {"name": n, "ok": "error" not in raw[n], "error": raw[n].get("error"),
              "attribution": attr}
             for n, (_, attr) in SOURCES.items()
         ],
-        "days": _summarize_days(hours, spot["id"]),
+        "days": _summarize_days(hours, spot["id"], weight_kg, style),
         "hours": hours,
     }
 
 
-def _summarize_days(hours: list[dict], spot_id: str) -> list[dict]:
+def _summarize_days(hours: list[dict], spot_id: str, weight_kg: float = 75,
+                    style: str = analysis.DEFAULT_STYLE) -> list[dict]:
     by_date: dict[str, list[dict]] = {}
     for h in hours:
         if h["daylight"]:
@@ -169,6 +172,7 @@ def _summarize_days(hours: list[dict], spot_id: str) -> list[dict]:
     for date, hs in by_date.items():
         best = max(h["stars"] for h in hs)
         window = None
+        longest = hs  # gear is sized for the best window, or the whole day if none
         if best > 0:
             # Longest run of consecutive hours with the best rating.
             run, longest = [], []
@@ -196,5 +200,7 @@ def _summarize_days(hours: list[dict], spot_id: str) -> list[dict]:
         day["mood"] = mood
         day["mood_emoji"] = quips.EMOJI[mood]
         day["quip"] = quips.quip_for(mood, date, spot_id)
+        gear_winds = [h["wind_kn"] for h in longest]
+        day["gear"] = analysis.gear(min(gear_winds), max(gear_winds), weight_kg, style)
         days.append(day)
     return days

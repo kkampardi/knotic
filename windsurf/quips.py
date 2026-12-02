@@ -35,7 +35,6 @@ QUIPS: dict[str, list[str]] = {
     ],
     "uncertain": [
         "The models can't agree. Wait and see which way the wind blows.",
-        "Seven forecasts, seven opinions. Basically a Greek family dinner.",
         "Forecast confidence: about the same as your first water start.",
     ],
     "calm": [

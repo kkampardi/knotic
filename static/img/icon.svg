@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Knotic">
+<rect width="100" height="100" rx="24" fill="#0B4F7A"/>
+<path d="M10 40 Q18 36 26 41" fill="none" stroke="#19B3B1" stroke-width="4" stroke-linecap="round"/>
+<path d="M8 52 Q17 48 26 53" fill="none" stroke="#19B3B1" stroke-width="4" stroke-linecap="round"/>
+<path d="M10 64 Q18 60 26 65" fill="none" stroke="#19B3B1" stroke-width="4" stroke-linecap="round"/>
+<path d="M41 50 L76 16 Q76 42 54 50 Z" fill="#19B3B1"/>
+<path d="M41 53 L54 53 Q74 62 78 86 Z" fill="#FF7A2F"/>
+<line x1="38" y1="22" x2="38" y2="84" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="33" cy="13" rx="4" ry="11" transform="rotate(-18 33 13)" fill="#9DB2BF" stroke="#FFFFFF" stroke-width="2.5"/>
+<ellipse cx="44" cy="12" rx="4" ry="11" transform="rotate(18 44 12)" fill="#9DB2BF" stroke="#FFFFFF" stroke-width="2.5"/>
+</svg>

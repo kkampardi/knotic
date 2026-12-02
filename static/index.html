@@ -5,17 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="PyCat">
   <title>Knotic · Windsurf forecast</title>
+  <link rel="icon" type="image/svg+xml" href="img/icon.svg">
+  <link rel="apple-touch-icon" href="img/icon.svg">
+  <meta name="theme-color" content="#0B4F7A">
+  <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>🏄 Knotic <span class="tagline">windsurf forecast</span></h1>
+    <h1 class="brand">
+      <img class="brand-icon" src="img/icon.svg" alt="" width="44" height="44">
+      <span class="wordmark" aria-label="Knotic">Kn<svg class="knot" viewBox="0 0 60 60" aria-hidden="true"><path d="M38 44 Q48 54 57 50" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><path d="M22 44 Q12 54 3 51" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FF7A2F" stroke-width="9"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 7"/></svg>tic</span>
+      <span class="tagline">windsurf forecast</span>
+    </h1>
+    <p class="subtitle">Seven forecasts, seven opinions. Basically a Greek family dinner.</p>
     <div class="spot-picker">
       <label for="spotSelect">Spot</label>
       <select id="spotSelect" class="big-select"></select>
+      <div id="spotInfo"></div>
     </div>
     <div class="controls">
       <label>Weight <input id="weight" type="number" min="30" max="150" step="1" value="75"> kg</label>
+      <label class="check"><input id="showGear" type="checkbox" checked> Gear advice</label>
+      <label id="styleField">Style
+        <select id="style">
+          <option value="freeride" selected>Freeride</option>
+          <option value="race">Race</option>
+          <option value="freestyle">Freestyle</option>
+          <option value="wave">Wave</option>
+        </select>
+      </label>
       <label>Wind in
         <select id="units">
           <option value="kn" selected>knots</option>
@@ -36,12 +55,15 @@
 
   <main>
     <p id="status" role="status">Loading…</p>
-    <section id="spotInfo"></section>
     <section class="day-picker">
       <label for="daySelect">Day</label>
       <select id="daySelect" class="big-select"></select>
       <p id="daySummary" class="day-summary"></p>
-      <p id="dayQuip" class="quip" hidden><span id="dayQuipEmoji" aria-hidden="true"></span> <span id="dayQuipText"></span></p>
+      <div id="dayGear" class="gear" hidden></div>
+      <div id="dayQuip" class="quip" hidden>
+        <img src="img/catapult.svg" alt="" width="64" height="59">
+        <p id="dayQuipText"></p>
+      </div>
     </section>
     <section id="hoursView"></section>
   </main>
@@ -50,10 +72,16 @@
     <p class="muted">Wind = average of all weather models. Agreement: ●●● models agree · ●●○ some differences · ●○○ models disagree, forecast uncertain.</p>
     <p id="sourcesInfo"></p>
     <p class="muted">Forecasts are indicative. Always check conditions at the beach before going out.</p>
-    <p class="muted copyright">
-      © <span id="copyrightYears">2026</span> Knotic · Created by
-      <a href="https://pycat.pythonanywhere.com" target="_blank" rel="noopener">PyCat</a>
-    </p>
+    <div class="footer-brand">
+      <img src="img/mascot.svg" alt="Knotic mascot: a bunny in sunglasses launched by a gust, thumbs-up anyway" width="76" height="76">
+      <div>
+        <div class="footer-name">Kn<svg class="knot" viewBox="0 0 60 60" aria-hidden="true"><path d="M38 44 Q48 54 57 50" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><path d="M22 44 Q12 54 3 51" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FF7A2F" stroke-width="9"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 7"/></svg>tic</div>
+        <p class="muted copyright">
+          © <span id="copyrightYears">2026</span> Knotic · Created by
+          <a href="https://pycat.pythonanywhere.com" target="_blank" rel="noopener">PyCat</a>
+        </p>
+      </div>
+    </div>
   </footer>
 
   <script src="app.js"></script>

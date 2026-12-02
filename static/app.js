@@ -2,12 +2,18 @@
 // Website: talks only to our own /api — the future Android app will use the same API.
 const $ = (id) => document.getElementById(id);
 
+const STYLE_LABELS = { freeride: "Freeride", race: "Race", freestyle: "Freestyle", wave: "Wave" };
+const STYLES = Object.keys(STYLE_LABELS);
+const styleLabel = () => STYLE_LABELS[state.style];
+
 const state = {
   spots: [],
   spotId: load("spotId"),
   weight: Number(load("weight")) || 75,
+  style: STYLES.includes(load("style")) ? load("style") : "freeride",
   days: Number(load("days")) || 3,
   allHours: load("allHours") === "1",
+  showGear: load("showGear") !== "0",   // on by default
   units: ["kn", "kmh", "bft"].includes(load("units")) ? load("units") : "kn",
   data: null,
   selectedDate: null,
@@ -106,7 +112,7 @@ async function refresh() {
   $("status").className = "";
   $("status").textContent = "Loading forecast…";
   try {
-    const q = `days=${state.days}&weight=${state.weight}`;
+    const q = `days=${state.days}&weight=${state.weight}&style=${state.style}`;
     state.data = await api(`/api/forecast/${encodeURIComponent(state.spotId)}?${q}`);
     const dates = state.data.days.map((d) => d.date);
     if (!dates.includes(state.selectedDate)) state.selectedDate = dates[0] || null;
@@ -136,9 +142,10 @@ function render() {
     <span>Waves ${fmt(day.wave_max_m, 1)} m</span>
     <span class="${day.best_window ? "best" : "muted"}">${day.best_window ? "Best " + day.best_window : "Not worth it"}</span>`;
 
+  renderGear(day?.gear);
+
   // The server writes the joke; textContent keeps it safe as plain text.
   $("dayQuip").hidden = !day?.quip;
-  $("dayQuipEmoji").textContent = day?.mood_emoji || "";
   $("dayQuipText").textContent = day?.quip || "";
 
   renderHours();
@@ -147,6 +154,24 @@ function render() {
   const down = sources.filter((s) => !s.ok).map((s) =>
     `<span style="color:var(--danger)">${s.name} (unavailable)</span>`);
   $("sourcesInfo").innerHTML = "Sources: " + [...credits, ...down].join(" · ");
+}
+
+function rangeText([lo, hi], digits, suffix) {
+  const a = fmt(lo, digits), b = fmt(hi, digits);
+  return (a === b ? a : `${a}–${b}`) + suffix;
+}
+
+function renderGear(gear) {
+  const box = $("dayGear");
+  box.hidden = !gear || !state.showGear;
+  if (box.hidden) return;
+  const items = [];
+  if (gear.sail_m2) items.push(`<div><span class="gear-label">⛵ Rig</span> <b>${rangeText(gear.sail_m2, 1, " m²")}</b></div>`);
+  if (gear.board_l) items.push(`<div><span class="gear-label">🏄 Board</span> <b>${rangeText(gear.board_l, 0, " L")}</b> · ${gear.board_type}</div>`);
+  box.innerHTML = `
+    <div class="gear-title">Gear for ${state.weight} kg · ${styleLabel()}</div>
+    ${items.join("")}
+    ${gear.note ? `<div class="gear-note">💡 ${gear.note}</div>` : ""}`;
 }
 
 function renderHours() {
@@ -186,7 +211,7 @@ function renderHours() {
         ${row("Sea °C", (h) => fmt(h.sea_temperature_c))}
         ${row("Air °C", (h) => fmt(h.temperature_c))}
         ${row("Rain (mm)", (h) => fmt(h.precipitation_mm, 1))}
-        ${row(`Sail (${state.weight} kg)`, (h) => h.sail_m2 ? fmt(h.sail_m2, 1) + " m²" : "–")}
+        ${!state.showGear ? "" : row(`Sail (${styleLabel()}, ${state.weight} kg)`, (h) => h.sail_m2 ? fmt(h.sail_m2, 1) + " m²" : "–")}
         ${row("Rating", (h) => stars(h.stars))}
       </tbody>
     </table></div>
@@ -203,6 +228,9 @@ $("daySelect").addEventListener("change", (e) => {
   state.selectedDate = e.target.value;
   render();
 });
+$("style").addEventListener("change", (e) => {
+  state.style = e.target.value; save("style", state.style); refresh();
+});
 $("weight").addEventListener("change", (e) => {
   const w = Math.min(150, Math.max(30, Number(e.target.value) || 75));
   e.target.value = w; state.weight = w; save("weight", w); refresh();
@@ -214,6 +242,11 @@ $("units").addEventListener("change", (e) => setUnits(e.target.value));
 $("hoursView").addEventListener("click", (e) => {
   if (!e.target.closest("[data-action=cycle-unit]")) return;
   setUnits(UNIT_ORDER[(UNIT_ORDER.indexOf(state.units) + 1) % UNIT_ORDER.length]);
+});
+$("showGear").addEventListener("change", (e) => {
+  state.showGear = e.target.checked; save("showGear", state.showGear ? "1" : "0");
+  $("styleField").hidden = !state.showGear;
+  if (state.data) render();
 });
 $("allHours").addEventListener("change", (e) => {
   state.allHours = e.target.checked; save("allHours", state.allHours ? "1" : "0");
@@ -227,8 +260,11 @@ $("copyrightYears").textContent = thisYear > FIRST_YEAR ? `${FIRST_YEAR}–${thi
 
 (async function init() {
   $("weight").value = state.weight;
+  $("style").value = state.style;
   $("days").value = String(state.days);
   $("allHours").checked = state.allHours;
+  $("showGear").checked = state.showGear;
+  $("styleField").hidden = !state.showGear;
   $("units").value = state.units;
   try {
     state.spots = await api("/api/spots");

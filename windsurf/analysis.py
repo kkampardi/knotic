@@ -86,11 +86,99 @@ def model_agreement(winds: list[float]) -> tuple[str | None, float | None]:
     return "low", sd
 
 
-def sail_size(knots: float, weight_kg: float) -> float | None:
-    """Rule-of-thumb sail size (m²): 1.34 × weight / knots, limited to 3–10 m²."""
+# Windsurf styles. Each one changes the suggested gear:
+#   sail_factor: × the freeride sail size (race rigs bigger, wave smaller)
+#   sail_limits: smallest / biggest sail that makes sense (m²)
+#   min_wind:    below this (knots) the style isn't really on
+#   boards:      by average wind (knots): (upper limit, type, litres above body weight)
+STYLES = {
+    "freeride": {
+        "label": "Freeride", "sail_factor": 1.0, "sail_limits": (3.0, 10.0), "min_wind": 12,
+        "too_light": "Light for planing — biggest sail you own, or bring the foil",
+        "boards": [
+            (8, "Longboard / SUP or foil", (100, 140)),
+            (12, "Big freeride or foil", (80, 110)),
+            (16, "Freeride", (60, 80)),
+            (22, "Freeride / freemove", (40, 60)),
+            (28, "Freestyle-wave", (20, 40)),
+            (999, "Wave", (0, 20)),
+        ],
+    },
+    "race": {
+        "label": "Race", "sail_factor": 1.15, "sail_limits": (5.0, 12.0), "min_wind": 10,
+        "too_light": "Pumping-only conditions — race foil or formula with the biggest sail",
+        "boards": [
+            (8, "Foil race / longboard", (80, 120)),
+            (12, "Formula / foil race", (80, 120)),
+            (18, "Large slalom", (40, 60)),
+            (25, "Medium slalom", (20, 40)),
+            (999, "Small slalom", (10, 25)),
+        ],
+    },
+    "freestyle": {
+        "label": "Freestyle", "sail_factor": 0.9, "sail_limits": (3.5, 6.5), "min_wind": 15,
+        "too_light": "Too light for most tricks — practise light-wind freestyle (duck jibes, spins)",
+        "boards": [
+            (8, "Longboard / SUP or foil", (100, 140)),
+            (14, "Big freestyle", (40, 60)),
+            (20, "Freestyle", (20, 35)),
+            (999, "Small freestyle", (10, 25)),
+        ],
+    },
+    "wave": {
+        "label": "Wave", "sail_factor": 0.85, "sail_limits": (3.0, 6.0), "min_wind": 15,
+        "too_light": "Too light for wave sailing — a bigger onshore board helps",
+        "boards": [
+            (8, "Longboard / SUP or foil", (100, 140)),
+            (16, "Big wave / onshore", (15, 35)),
+            (24, "Wave", (5, 20)),
+            (999, "Small wave", (-5, 10)),
+        ],
+    },
+}
+DEFAULT_STYLE = "freeride"
+
+
+def sail_size(knots: float, weight_kg: float, style: str = DEFAULT_STYLE) -> float | None:
+    """Rule-of-thumb sail size (m²): 1.34 × weight / knots, adjusted for the style."""
     if knots < 8:
         return None
-    return round(min(10.0, max(3.0, 1.34 * weight_kg / knots)), 1)
+    s = STYLES[style]
+    lo, hi = s["sail_limits"]
+    return round(min(hi, max(lo, s["sail_factor"] * 1.34 * weight_kg / knots)), 1)
+
+
+def _round_to(value: float, step: float) -> float:
+    return round(value / step) * step
+
+
+def gear(wind_low: float, wind_high: float, weight_kg: float, style: str = DEFAULT_STYLE) -> dict:
+    """Rig and board suggestion for a wind range (knots), rider weight and style.
+
+    Sail: from the strongest wind (smallest sail) to the lightest (biggest sail).
+    Board: volume = body weight + extra litres that depend on the wind and style.
+    """
+    s = STYLES[style]
+    if wind_high >= 34:
+        return {"style": style, "note": "Stay on the beach — too windy for any gear"}
+
+    avg = (wind_low + wind_high) / 2
+    board_type, (extra_lo, extra_hi) = next((t, e) for limit, t, e in s["boards"] if avg < limit)
+    board = [int(_round_to(weight_kg + extra_lo, 5)), int(_round_to(weight_kg + extra_hi, 5))]
+    result = {"style": style, "board_l": board, "board_type": board_type}
+
+    if wind_high < 8:
+        return {**result, "sail_m2": None,
+                "note": "Not enough wind to plane — foil, longboard or a SUP day"}
+
+    small = sail_size(wind_high, weight_kg, style)
+    big = sail_size(max(wind_low, 8), weight_kg, style)
+    note = None
+    if avg < s["min_wind"]:
+        note = s["too_light"]
+    elif avg >= 25:
+        note = "Smallest sail, short harness lines, tight grip"
+    return {**result, "sail_m2": [small, big], "note": note}
 
 
 def rate(wind: float, gust: float | None, shore: str | None,

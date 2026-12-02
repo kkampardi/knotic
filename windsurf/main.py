@@ -3,11 +3,12 @@
 Author: PyCat
 """
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
-from . import __author__, __version__, forecast, sources
+from . import __author__, __version__, analysis, forecast, sources
 
 app = FastAPI(
     title="Knotic API",
@@ -21,15 +22,23 @@ def list_spots():
     return forecast.load_spots()
 
 
+@app.get("/api/styles")
+def list_styles():
+    """Windsurf styles the forecast can size gear for."""
+    return [{"id": k, "label": v["label"]} for k, v in analysis.STYLES.items()]
+
+
 @app.get("/api/forecast/{spot_id}")
 def get_forecast(spot_id: str,
                  days: int = Query(3, ge=1, le=7),
-                 weight: float = Query(75, ge=30, le=150, description="Surfer weight in kg")):
+                 weight: float = Query(75, ge=30, le=150, description="Surfer weight in kg"),
+                 style: Literal["freeride", "race", "freestyle", "wave"] = Query(
+                     analysis.DEFAULT_STYLE, description="Windsurf style, changes the gear advice")):
     spot = forecast.get_spot(spot_id)
     if spot is None:
         raise HTTPException(404, "Unknown spot")
     try:
-        return forecast.build_forecast(spot, days, weight)
+        return forecast.build_forecast(spot, days, weight, style)
     except sources.SourceError as exc:
         raise HTTPException(502, str(exc)) from exc
 

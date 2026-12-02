@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Knotic mascot: a bunny in sunglasses launched by a gust, thumbs-up anyway">
+<defs><clipPath id="disc"><circle cx="120" cy="120" r="104"/></clipPath></defs>
+<circle cx="120" cy="124" r="114" fill="#0E2A3B" opacity="0.15"/>
+<circle cx="120" cy="120" r="114" fill="#FFFFFF"/>
+<g clip-path="url(#disc)">
+<rect width="240" height="240" fill="#DFF5F4"/>
+<circle cx="186" cy="62" r="22" fill="#FFB27A"/>
+<path d="M0 190 Q30 176 60 190 T120 190 T180 190 T240 190 V240 H0 Z" fill="#0B4F7A"/>
+<path d="M0 204 Q30 194 60 204 T120 204 T180 204 T240 204" fill="none" stroke="#19B3B1" stroke-width="4"/>
+<circle cx="52" cy="176" r="4" fill="#FFFFFF"/><circle cx="64" cy="168" r="3" fill="#FFFFFF"/><circle cx="40" cy="166" r="3" fill="#FFFFFF"/>
+<g transform="translate(18 -26) rotate(-14 120 150)">
+<path d="M40 178 Q120 168 204 174 Q212 180 200 185 Q120 191 44 187 Z" fill="#FFFFFF" stroke="#0E2A3B" stroke-width="4" stroke-linejoin="round"/>
+<line x1="130" y1="174" x2="146" y2="40" stroke="#0E2A3B" stroke-width="5" stroke-linecap="round"/>
+<path d="M146 40 Q206 56 210 108 Q210 146 134 160 Z" fill="#FF7A2F" stroke="#0E2A3B" stroke-width="4" stroke-linejoin="round"/>
+<path d="M138 106 Q108 96 82 104" fill="none" stroke="#0E2A3B" stroke-width="5" stroke-linecap="round"/>
+<circle cx="70" cy="158" r="10" fill="#FFFFFF" stroke="#0E2A3B" stroke-width="4"/>
+<ellipse cx="88" cy="142" rx="19" ry="26" transform="rotate(-20 88 142)" fill="#9DB2BF" stroke="#0E2A3B" stroke-width="4"/>
+<line x1="82" y1="164" x2="78" y2="176" stroke="#0E2A3B" stroke-width="6" stroke-linecap="round"/>
+<line x1="98" y1="162" x2="106" y2="174" stroke="#0E2A3B" stroke-width="6" stroke-linecap="round"/>
+<line x1="98" y1="128" x2="110" y2="104" stroke="#0E2A3B" stroke-width="6" stroke-linecap="round"/>
+<line x1="78" y1="132" x2="58" y2="118" stroke="#0E2A3B" stroke-width="6" stroke-linecap="round"/>
+<circle cx="56" cy="114" r="7" fill="#9DB2BF" stroke="#0E2A3B" stroke-width="3"/>
+<path d="M56 108 L56 98" stroke="#0E2A3B" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="58" cy="50" rx="10" ry="27" transform="rotate(-40 58 50)" fill="#9DB2BF" stroke="#0E2A3B" stroke-width="4"/>
+<ellipse cx="58" cy="50" rx="4" ry="17" transform="rotate(-40 58 50)" fill="#FFB8C6"/>
+<ellipse cx="90" cy="40" rx="10" ry="27" transform="rotate(-8 90 40)" fill="#9DB2BF" stroke="#0E2A3B" stroke-width="4"/>
+<ellipse cx="90" cy="40" rx="4" ry="17" transform="rotate(-8 90 40)" fill="#FFB8C6"/>
+<circle cx="82" cy="90" r="23" fill="#9DB2BF" stroke="#0E2A3B" stroke-width="4"/>
+<rect x="64" y="80" width="16" height="11" rx="4" fill="#0E2A3B"/>
+<rect x="84" y="80" width="16" height="11" rx="4" fill="#0E2A3B"/>
+<line x1="80" y1="84" x2="84" y2="84" stroke="#0E2A3B" stroke-width="3"/>
+<ellipse cx="83" cy="97" rx="4" ry="3" fill="#FFB8C6" stroke="#0E2A3B" stroke-width="2"/>
+<path d="M76 102 Q83 108 90 102" fill="none" stroke="#0E2A3B" stroke-width="3" stroke-linecap="round"/>
+<rect x="79" y="104" width="8" height="7" rx="1.5" fill="#FFFFFF" stroke="#0E2A3B" stroke-width="2"/>
+</g>
+</g>
+<circle cx="120" cy="120" r="104" fill="none" stroke="#0E2A3B" stroke-width="4"/>
+</svg>
