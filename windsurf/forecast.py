@@ -91,11 +91,17 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
             daylight.append((_utc(d["sunrise"]), _utc(d["sunset"])))
 
     def is_daylight(t_utc: datetime) -> bool:
+        # From an hour before sunrise (first light, e.g. 07:00 in winter) to sunset.
+        # Fallback when sunrise data is missing: 07:00–18:00 local.
         if daylight:
-            return any(rise - timedelta(minutes=30) <= t_utc <= sset for rise, sset in daylight)
+            return any(rise - timedelta(hours=1) <= t_utc <= sset for rise, sset in daylight)
         return 7 <= t_utc.astimezone(tz).hour <= 18
 
-    start = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    # Today starts at local midnight (so the morning is shown too); hours
+    # before now are marked "past".
+    now_hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    start = (datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+             .astimezone(timezone.utc))
     end = start + timedelta(days=days)
     keys = sorted(k for k in (om.keys() | met.keys()) if start <= _utc(k) < end)
 
@@ -121,6 +127,7 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
         hours.append({
             "time": t_utc.astimezone(tz).isoformat(timespec="minutes"),
             "daylight": is_daylight(t_utc),
+            "past": t_utc < now_hour,
             "wind_kn": _r(wind),
             "wind_by_model": {n: _r(m["wind"]) for n, m in models.items()},
             "model_count": len(models),
@@ -170,13 +177,16 @@ def _summarize_days(hours: list[dict], spot_id: str, weight_kg: float = 75,
 
     days = []
     for date, hs in by_date.items():
-        best = max(h["stars"] for h in hs)
+        # Rating, best window and gear look only at hours still to come
+        # (for today); the wind/gust/wave ranges cover the whole day.
+        ahead = [h for h in hs if not h.get("past")] or hs
+        best = max(h["stars"] for h in ahead)
         window = None
-        longest = hs  # gear is sized for the best window, or the whole day if none
+        longest = ahead  # gear is sized for the best window, or the rest of the day if none
         if best > 0:
             # Longest run of consecutive hours with the best rating.
             run, longest = [], []
-            for h in hs:
+            for h in ahead:
                 run = run + [h] if h["stars"] == best else []
                 if len(run) > len(longest):
                     longest = run

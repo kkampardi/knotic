@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from windsurf import forecast, sources
+from windsurf import analysis, forecast, sources
 
 SPOT = {"id": "t", "name": "Test", "lat": 38.0, "lon": 21.0,
         "timezone": "Europe/Athens", "sea_bearing": 0}
@@ -127,3 +127,24 @@ def test_open_meteo_parses_multi_model_response(monkeypatch):
     assert first["temperature_2m"] == 8.0          # ECMWF missing → next model
     assert second["temperature_2m"] == 9.0
     assert out["daily"][0] == {"sunrise": "2026-12-02T05:30", "sunset": "2026-12-02T15:10"}
+
+
+def test_today_starts_in_the_morning_and_marks_past_hours(monkeypatch):
+    """Hours earlier today are included (flagged past) and don't count for the best window."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    keys = [(now + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00") for i in range(-6, 24)]
+    # Great wind in the past, light wind from now on.
+    om = {"hours": {k: {"models": {"ECMWF": _model(20 if i < 6 else 13, 0)}}
+                    for i, k in enumerate(keys)}, "daily": {}}
+    _install(monkeypatch, om, {"hours": {}}, {"hours": {}})
+    spot = {**SPOT, "timezone": "UTC"}
+
+    result = forecast.build_forecast(spot, days=1)
+    past = [h for h in result["hours"] if h["past"]]
+    ahead = [h for h in result["hours"] if not h["past"]]
+    assert ahead and ahead[0]["time"].startswith(now.strftime("%Y-%m-%dT%H"))
+    assert len(past) == min(6, now.hour)          # only today's earlier hours
+    today = result["days"][0]
+    if any(h["daylight"] for h in ahead if h["time"][:10] == today["date"]):
+        assert today["best_stars"] == analysis.rate(13, None, "onshore", None)[0]

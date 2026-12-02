@@ -181,7 +181,7 @@ function renderHours() {
 
   const row = (label, cell) =>
     `<tr><th scope="row">${label}</th>${hours.map((h) =>
-      `<td class="${h.daylight ? "" : "night"}">${cell(h)}</td>`).join("")}</tr>`;
+      `<td class="${[h.daylight ? "" : "night", h.past ? "past" : ""].join(" ").trim()}">${cell(h)}</td>`).join("")}</tr>`;
 
   // Models can differ per hour (some don't forecast as far ahead), so collect all.
   const modelNames = [...new Set(hours.flatMap((h) => Object.keys(h.wind_by_model)))];

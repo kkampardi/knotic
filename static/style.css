@@ -118,6 +118,9 @@ th[scope=row] {
 }
 thead th { font-weight: 600; }
 td.night { opacity: 0.55; }
+/* Hours earlier today: still shown, but faded. */
+td.past { opacity: 0.45; }
+thead td.past { font-style: italic; }
 .unit-btn {
   font: inherit; font-weight: 600; color: var(--accent); cursor: pointer;
   background: none; border: 1px solid var(--border); border-radius: 6px;
