@@ -304,10 +304,11 @@ function renderLive() {
       ${o.direction_deg == null ? "" : `<span class="arrow" style="transform:rotate(${o.direction_deg}deg)" title="from ${o.direction_deg}°">↓</span> <b>${o.direction}</b>`}
     </div>
     <div class="live-extra">
-      <span>Gusts <b>${speed(o.gust_kn)} ${unit()}</b></span>
+      ${o.gust_kn != null ? `<span>Gusts <b>${speed(o.gust_kn)} ${unit()}</b></span>` : ""}
+      ${o.max_gust_today_kn != null ? `<span>Max gust today <b>${speed(o.max_gust_today_kn)} ${unit()}</b>${o.max_gust_today_time ? ` (${o.max_gust_today_time})` : ""}</span>` : ""}
       ${o.temperature_c == null ? "" : `<span>Air <b>${fmt(o.temperature_c)}°C</b></span>`}
     </div>`;
-  foot.innerHTML = `Measured ${time} (${minutesAgo(o.observed_at)}) · `
+  foot.innerHTML = `${o.stale ? `<b class="live-stale">Old reading</b> · ` : ""}Measured ${time} (${minutesAgo(o.observed_at)}) · `
     + `<a href="${data.station.provider_url}" target="_blank" rel="noopener">${data.station.provider}</a>`;
 }
 
