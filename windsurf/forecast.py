@@ -170,7 +170,7 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
         "generated_at": datetime.now(tz).isoformat(timespec="minutes"),
         "sources": [
             {"name": n, "ok": "error" not in raw[n], "error": raw[n].get("error"),
-             "attribution": attr}
+             "attribution": attr, "relay_fetched_at": raw[n].get("relay_fetched_at")}
             for n, (_, attr) in SOURCES.items()
         ],
         "days": _summarize_days(hours, spot["id"], weight_kg, style),

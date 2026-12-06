@@ -52,6 +52,20 @@ suggests a fin length, and its sail curve is calibrated on a real rider
 (58 kg on a 6.4 m² cam sail at ~9 kn). The hourly table can show any single
 weather model instead of the average (model chips above the table).
 
+## Open-Meteo relay (for PythonAnywhere)
+
+Open-Meteo's free API limits requests per IP address. On shared hosting such
+as PythonAnywhere many users share the same IPs, so Open-Meteo often answers
+`429 Too Many Requests`. To work around it, a GitHub Action
+(`.github/workflows/relay.yml`, every hour at :17) runs `python -m windsurf.relay`,
+which fetches the 7-day multi-model forecast for every spot and publishes it on
+the `data` branch (one force-pushed commit). When Open-Meteo refuses a request,
+the app reads that copy from `raw.githubusercontent.com` (on PythonAnywhere's
+free-account allowlist), if it is less than 6 hours old, and the page shows
+"Open-Meteo data from HH:MM (hourly copy)". Set `KNOTIC_RELAY_URL=""` to switch
+it off. After adding a spot, run the workflow once by hand (Actions → Open-Meteo
+relay → Run workflow).
+
 ## Sources
 
 | Source | Data | Licence |

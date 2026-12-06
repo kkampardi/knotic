@@ -55,13 +55,18 @@ OPEN_METEO_MODELS = {
 _EXTRA_FIELDS = ("temperature_2m", "precipitation", "cloud_cover")
 
 
-def open_meteo_weather(lat: float, lon: float, days: int) -> dict:
-    """Wind from several models; temperature/rain/cloud from the first model that has them.
+# When Open-Meteo refuses us (429: shared hosting IPs such as PythonAnywhere's
+# use up the free limit), read the copy that the GitHub Action in
+# .github/workflows/relay.yml fetches every hour (see windsurf/relay.py).
+# Set KNOTIC_RELAY_URL to "" to switch the relay off.
+RELAY_URL = os.environ.get(
+    "KNOTIC_RELAY_URL", "https://raw.githubusercontent.com/kkampardi/knotic/data/open-meteo")
+RELAY_MAX_AGE_HOURS = 6
+RELAY_DAYS = 7  # the relay always fetches the longest forecast
 
-    Every hour has {"models": {label: {"wind", "gust", "direction"}}, ...extras}.
-    Models that do not reach that far ahead are simply missing for that hour.
-    """
-    data = _get_json("https://api.open-meteo.com/v1/forecast", {
+
+def open_meteo_params(lat: float, lon: float, days: int) -> dict:
+    return {
         "latitude": lat, "longitude": lon,
         "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m," + ",".join(_EXTRA_FIELDS),
         "daily": "sunrise,sunset",
@@ -69,7 +74,48 @@ def open_meteo_weather(lat: float, lon: float, days: int) -> dict:
         "wind_speed_unit": "kn",
         "timezone": "GMT",
         "forecast_days": days,
-    })
+    }
+
+
+def relay_file_name(lat: float, lon: float) -> str:
+    return f"{lat:.4f}_{lon:.4f}.json"
+
+
+def open_meteo_from_relay(lat: float, lon: float) -> dict:
+    """The relay's copy of the Open-Meteo answer, if it is recent enough."""
+    if not RELAY_URL:
+        raise SourceError("relay switched off")
+    saved = _get_json(f"{RELAY_URL}/{relay_file_name(lat, lon)}", {})
+    try:
+        fetched = datetime.fromisoformat(saved["fetched_at"])
+        data = saved["data"]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise SourceError("relay file not recognised") from exc
+    age_h = (datetime.now(timezone.utc) - fetched).total_seconds() / 3600
+    if age_h > RELAY_MAX_AGE_HOURS:
+        raise SourceError(f"relay copy is {age_h:.0f} h old")
+    return {**parse_open_meteo_weather(data), "relay_fetched_at": fetched.isoformat()}
+
+
+def open_meteo_weather(lat: float, lon: float, days: int) -> dict:
+    """Wind from several models; temperature/rain/cloud from the first model that has them.
+
+    Every hour has {"models": {label: {"wind", "gust", "direction"}}, ...extras}.
+    Models that do not reach that far ahead are simply missing for that hour.
+    Falls back to the GitHub relay when Open-Meteo refuses or fails.
+    """
+    try:
+        data = _get_json("https://api.open-meteo.com/v1/forecast", open_meteo_params(lat, lon, days))
+    except SourceError as live_error:
+        try:
+            return open_meteo_from_relay(lat, lon)
+        except SourceError as relay_error:
+            raise SourceError(f"{live_error} (relay: {relay_error})") from live_error
+    return parse_open_meteo_weather(data)
+
+
+def parse_open_meteo_weather(data: dict) -> dict:
+    """Turn an Open-Meteo multi-model answer into hours keyed by UTC hour."""
     hourly = data["hourly"]
 
     def column(field: str, model: str) -> list:

@@ -1,0 +1,49 @@
+# Fetches the Open-Meteo forecast for every spot each hour and publishes it
+# on the "data" branch (one commit, force-pushed, so the history stays small).
+# Production reads it when Open-Meteo refuses its shared IP (429).
+name: Open-Meteo relay
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: relay
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Start from the current data (spots that fail keep their old file)
+        run: |
+          mkdir -p relay-out
+          if git fetch --depth=1 origin data; then
+            git archive FETCH_HEAD | tar -x -C relay-out
+          fi
+
+      - run: python -m windsurf.relay relay-out
+
+      - name: Publish on the data branch
+        working-directory: relay-out
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b data
+          git add -A
+          git -c user.name="knotic-relay" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Open-Meteo relay $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data

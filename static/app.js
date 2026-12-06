@@ -160,9 +160,13 @@ function render() {
   renderHours();
 
   const credits = [...new Set(sources.filter((s) => s.ok).map((s) => s.attribution))];
+  // Open-Meteo refused us and the hourly GitHub copy was used instead: say how old it is.
+  const relayed = sources.filter((s) => s.ok && s.relay_fetched_at).map((s) =>
+    `${s.name} data from ${new Date(s.relay_fetched_at).toLocaleTimeString("en-GB",
+      { hour: "2-digit", minute: "2-digit", timeZone: spot.timezone })} (hourly copy)`);
   const down = sources.filter((s) => !s.ok).map((s) =>
     `<span style="color:var(--danger)">${s.name} (unavailable)</span>`);
-  $("sourcesInfo").innerHTML = "Sources: " + [...credits, ...down].join(" · ");
+  $("sourcesInfo").innerHTML = "Sources: " + [...credits, ...relayed, ...down].join(" · ");
 }
 
 function rangeText([lo, hi], digits, suffix) {
