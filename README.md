@@ -63,8 +63,8 @@ the `data` branch (one force-pushed commit). When Open-Meteo refuses a request,
 the app reads that copy from `raw.githubusercontent.com` (on PythonAnywhere's
 free-account allowlist), if it is less than 6 hours old, and the page shows
 "Open-Meteo data from HH:MM (hourly copy)". Set `KNOTIC_RELAY_URL=""` to switch
-it off. After adding a spot, run the workflow once by hand (Actions → Open-Meteo
-relay → Run workflow).
+it off. It also runs on every push that changes `spots.json` or the relay, so new
+spots get data at once (or run it by hand: Actions → Open-Meteo relay → Run workflow).
 
 ## Sources
 
