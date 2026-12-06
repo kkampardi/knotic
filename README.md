@@ -42,7 +42,15 @@ whether the wind is onshore or offshore.
 `info` (green, "Good to know") for plain tips, `warning` (orange, "Heads up")
 for tricky spots, `danger` (red, "Caution") for dangerous ones.
 
-⚠️ The Mavri Miti coordinates are approximate.
+Current spots: Drepano, Patras Beach (Plaz), Mavri Miti, Loutsa Nisakia,
+Anavyssos and Xylokastro (coordinates from Windguru's spot pages).
+
+## Gear advice
+
+Styles: Freeride, Slalom (fin), Race / Foil, Freestyle, Wave. Slalom also
+suggests a fin length, and its sail curve is calibrated on a real rider
+(58 kg on a 6.4 m² cam sail at ~9 kn). The hourly table can show any single
+weather model instead of the average (model chips above the table).
 
 ## Sources
 

@@ -2,7 +2,8 @@
 // Website: talks only to our own /api — the future Android app will use the same API.
 const $ = (id) => document.getElementById(id);
 
-const STYLE_LABELS = { freeride: "Freeride", race: "Race", freestyle: "Freestyle", wave: "Wave" };
+const STYLE_LABELS = { freeride: "Freeride", slalom: "Slalom (fin)", race: "Race / Foil",
+                       freestyle: "Freestyle", wave: "Wave" };
 const STYLES = Object.keys(STYLE_LABELS);
 const styleLabel = () => STYLE_LABELS[state.style];
 
@@ -15,6 +16,7 @@ const state = {
   allHours: load("allHours") === "1",
   showGear: load("showGear") !== "0",   // on by default
   units: ["kn", "kmh", "bft"].includes(load("units")) ? load("units") : "kn",
+  model: load("model") || "",          // "" = average of all models
   data: null,
   selectedDate: null,
 };
@@ -175,6 +177,7 @@ function renderGear(gear) {
   const items = [];
   if (gear.sail_m2) items.push(`<div><span class="gear-label">Rig</span> <b>${rangeText(gear.sail_m2, 1, " m²")}</b></div>`);
   if (gear.board_l) items.push(`<div><span class="gear-label">Board</span> <b>${rangeText(gear.board_l, 0, " L")}</b> · ${gear.board_type}</div>`);
+  if (gear.fin_cm) items.push(`<div><span class="gear-label">Fin</span> <b>${rangeText(gear.fin_cm, 0, " cm")}</b></div>`);
   box.innerHTML = `
     <div class="gear-title">Gear for ${state.weight} kg · ${styleLabel()}</div>
     ${items.join("")}
@@ -186,12 +189,20 @@ function renderHours() {
     h.time.startsWith(state.selectedDate) && (state.allHours || h.daylight));
   if (!hours.length) { $("hoursView").innerHTML = ""; return; }
 
-  const row = (label, cell) =>
-    `<tr><th scope="row">${label}</th>${hours.map((h) =>
+  const row = (label, cell, cls = "") =>
+    `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${label}</th>${hours.map((h) =>
       `<td class="${[h.daylight ? "" : "night", h.past ? "past" : ""].join(" ").trim()}">${cell(h)}</td>`).join("")}</tr>`;
 
   // Models can differ per hour (some don't forecast as far ahead), so collect all.
   const modelNames = [...new Set(hours.flatMap((h) => Object.keys(h.wind_by_model)))];
+
+  // One click shows a single model instead of the average. If the chosen model
+  // has no data for this day (e.g. a short-range model), fall back to the average.
+  const sel = modelNames.includes(state.model) ? state.model : "";
+  const view = (h) => (sel ? h.by_model?.[sel] : h) || null;
+  const v = (cell) => (h) => { const x = view(h); return x ? cell(x) : "–"; };
+  const chip = (id, label) =>
+    `<button type="button" class="model-chip" data-model="${escapeHtml(id)}" aria-pressed="${id === sel}">${escapeHtml(label)}</button>`;
   const warnings = new Map();
   hours.forEach((h) => h.warnings.forEach((w) => {
     if (!warnings.has(w.code)) warnings.set(w.code, { ...w, hours: [] });
@@ -199,27 +210,33 @@ function renderHours() {
   }));
 
   $("hoursView").innerHTML = `
-    <h2>Hourly</h2>
+    <h2>Hourly <span class="hourly-sub">${sel ? `${escapeHtml(sel)} only` : `average of ${modelNames.length} models`}</span></h2>
+    <div class="model-chips" role="group" aria-label="Show forecast model">
+      ${chip("", "All models (avg)")}${modelNames.map((n) => chip(n, n)).join("")}
+    </div>
+    ${sel ? `<p class="model-note">Showing <b>${escapeHtml(sel)}</b> alone. Day summary, best window and gear still use the average of all models.</p>` : ""}
     <div class="table-wrap"><table>
       <thead>${row("Time", (h) => h.time.slice(11, 16))}</thead>
       <tbody>
-        ${row(`Wind ${unitButton()}`, (h) => `<span class="w" style="background:${windColor(h.wind_kn)};color:#111;padding:2px 5px">${speed(h.wind_kn)}</span>`)}
-        ${row(`Gusts ${unitButton()}`, (h) => `<span class="w" style="background:${windColor(h.gust_kn ?? 0)};color:#111;padding:2px 5px">${speed(h.gust_kn)}</span>`)}
-        ${state.units === "bft" ? "" : row("Beaufort", (h) => h.beaufort)}
-        ${row("Direction", (h) => h.direction_deg === null ? "–" :
-          `<span class="arrow" style="transform:rotate(${h.direction_deg}deg)" title="from ${h.direction_deg}°">↓</span> ${h.direction}`)}
-        ${row("To shore", (h) => h.shore === "offshore" ? `<b style="color:var(--danger)">offshore</b>` :
-          (h.shore || "–").replace("_", "-"))}
+        ${row(`Wind ${unitButton()}`, v((x) => `<span class="w" style="background:${windColor(x.wind_kn)};color:#111;padding:2px 5px">${speed(x.wind_kn)}</span>`))}
+        ${row(`Gusts ${unitButton()}`, v((x) => `<span class="w" style="background:${windColor(x.gust_kn ?? 0)};color:#111;padding:2px 5px">${speed(x.gust_kn)}</span>`))}
+        ${state.units === "bft" ? "" : row("Beaufort", v((x) => x.beaufort))}
+        ${row("Direction", v((x) => x.direction_deg === null ? "–" :
+          `<span class="arrow" style="transform:rotate(${x.direction_deg}deg)" title="from ${x.direction_deg}°">↓</span> ${x.direction}`))}
+        ${row("To shore", v((x) => x.shore === "offshore" ? `<b style="color:var(--danger)">offshore</b>` :
+          (x.shore || "–").replace("_", "-")))}
         ${row("Agreement", (h) => agreementBadge(h))}
-        ${modelNames.map((n) => row(`<span class="model">· ${n}</span>`, (h) => speed(h.wind_by_model[n]))).join("")}
+        ${modelNames.map((n) => row(
+          `<button type="button" class="model model-pick" data-model="${escapeHtml(n === sel ? "" : n)}" title="${n === sel ? "Back to the average" : `Show ${escapeHtml(n)} only`}">· ${escapeHtml(n)}</button>`,
+          (h) => speed(h.wind_by_model[n]), n === sel ? "model-row selected" : "model-row")).join("")}
         ${row("Waves (m)", (h) => fmt(h.wave_height_m, 1))}
         ${row("Period (s)", (h) => fmt(h.wave_period_s, 1))}
         ${row("Swell (m)", (h) => fmt(h.swell_height_m, 1))}
         ${row("Sea °C", (h) => fmt(h.sea_temperature_c))}
         ${row("Air °C", (h) => fmt(h.temperature_c))}
         ${row("Rain (mm)", (h) => fmt(h.precipitation_mm, 1))}
-        ${!state.showGear ? "" : row(`Sail (${styleLabel()}, ${state.weight} kg)`, (h) => h.sail_m2 ? fmt(h.sail_m2, 1) + " m²" : "–")}
-        ${row("Rating", (h) => stars(h.stars))}
+        ${!state.showGear ? "" : row(`Sail (${styleLabel()}, ${state.weight} kg)`, v((x) => x.sail_m2 ? fmt(x.sail_m2, 1) + " m²" : "–"))}
+        ${row("Rating", v((x) => stars(x.stars)))}
       </tbody>
     </table></div>
     ${warnings.size ? `<ul class="warn-list">${[...warnings.values()].map((w) =>
@@ -253,6 +270,13 @@ for (const id of ["hoursView", "liveCards"]) {
     setUnits(UNIT_ORDER[(UNIT_ORDER.indexOf(state.units) + 1) % UNIT_ORDER.length]);
   });
 }
+// Model chips / model row names: show one model instead of the average.
+$("hoursView").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-model]");
+  if (!btn) return;
+  state.model = btn.dataset.model; save("model", state.model);
+  renderHours();
+});
 $("showGear").addEventListener("change", (e) => {
   state.showGear = e.target.checked; save("showGear", state.showGear ? "1" : "0");
   $("styleField").hidden = !state.showGear;

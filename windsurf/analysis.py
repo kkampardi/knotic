@@ -104,15 +104,30 @@ STYLES = {
             (999, "Wave", (0, 20)),
         ],
     },
+    "slalom": {
+        # Slalom on a fin: no formula/foil; the gear card also suggests a fin length.
+        # Calibrated on a real rider: 58 kg planes on a 6.4 m² cam slalom sail
+        # when the Rio bridge reads 17 km/h (~9 kn) westerly. Slalom sails change
+        # less with the wind than the classic 1/wind rule, so a flatter curve
+        # (wind^-1/3) is used: e.g. 75 kg → 7.6 m² at 12 kn, 6.6 m² at 18 kn.
+        "label": "Slalom (fin)", "sail_factor": 0.1725, "sail_exponent": 1 / 3,
+        "sail_limits": (4.5, 9.5), "min_wind": 9,
+        "too_light": "Too light for slalom on a fin — biggest sail and board, or take the foil",
+        "fin": True,
+        "boards": [
+            (14, "Large slalom", (45, 60)),
+            (20, "Medium slalom", (30, 45)),
+            (26, "Small slalom", (15, 30)),
+            (999, "Small slalom / speed", (5, 20)),
+        ],
+    },
     "race": {
-        "label": "Race", "sail_factor": 1.15, "sail_limits": (5.0, 12.0), "min_wind": 10,
+        "label": "Race / Foil", "sail_factor": 1.15, "sail_limits": (5.0, 12.0), "min_wind": 10,
         "too_light": "Pumping-only conditions — race foil or formula with the biggest sail",
         "boards": [
             (8, "Foil race / longboard", (80, 120)),
-            (12, "Formula / foil race", (80, 120)),
-            (18, "Large slalom", (40, 60)),
-            (25, "Medium slalom", (20, 40)),
-            (999, "Small slalom", (10, 25)),
+            (20, "Formula / foil race", (80, 120)),
+            (999, "Foil race (small wing)", (40, 80)),
         ],
     },
     "freestyle": {
@@ -140,12 +155,27 @@ DEFAULT_STYLE = "freeride"
 
 
 def sail_size(knots: float, weight_kg: float, style: str = DEFAULT_STYLE) -> float | None:
-    """Rule-of-thumb sail size (m²): 1.34 × weight / knots, adjusted for the style."""
+    """Rule-of-thumb sail size (m²): 1.34 × weight / knots, adjusted for the style
+    (a style may use a flatter curve: knots ** sail_exponent)."""
     if knots < 8:
         return None
     s = STYLES[style]
     lo, hi = s["sail_limits"]
-    return round(min(hi, max(lo, s["sail_factor"] * 1.34 * weight_kg / knots)), 1)
+    size = s["sail_factor"] * 1.34 * weight_kg / knots ** s.get("sail_exponent", 1)
+    return round(min(hi, max(lo, size)), 1)
+
+
+FIN_LIMITS_CM = (30, 50)
+
+
+def fin_length(sail_m2: float, weight_kg: float = 75) -> int:
+    """Rule-of-thumb slalom fin length (cm): 3.5 cm per m² of sail + 12,
+    about 1 cm shorter for every 10 kg under 75 kg (longer above).
+
+    e.g. 6.4 m² at 58 kg → 33 cm, 7.0 m² at 75 kg → 36 cm, 9.0 m² at 75 kg → 44 cm.
+    """
+    lo, hi = FIN_LIMITS_CM
+    return int(min(hi, max(lo, round(3.5 * sail_m2 + 12 + 0.1 * (weight_kg - 75)))))
 
 
 def _round_to(value: float, step: float) -> float:
@@ -178,7 +208,10 @@ def gear(wind_low: float, wind_high: float, weight_kg: float, style: str = DEFAU
         note = s["too_light"]
     elif avg >= 25:
         note = "Smallest sail, short harness lines, tight grip"
-    return {**result, "sail_m2": [small, big], "note": note}
+    result = {**result, "sail_m2": [small, big], "note": note}
+    if s.get("fin"):
+        result["fin_cm"] = [fin_length(small, weight_kg), fin_length(big, weight_kg)]
+    return result
 
 
 def rate(wind: float, gust: float | None, shore: str | None,

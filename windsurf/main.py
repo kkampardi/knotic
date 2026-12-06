@@ -41,7 +41,7 @@ def list_styles():
 def get_forecast(spot_id: str,
                  days: int = Query(3, ge=1, le=7),
                  weight: float = Query(75, ge=30, le=150, description="Surfer weight in kg"),
-                 style: Literal["freeride", "race", "freestyle", "wave"] = Query(
+                 style: Literal["freeride", "slalom", "race", "freestyle", "wave"] = Query(
                      analysis.DEFAULT_STYLE, description="Windsurf style, changes the gear advice")):
     spot = forecast.get_spot(spot_id)
     if spot is None:

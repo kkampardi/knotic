@@ -145,6 +145,22 @@ thead td.past { font-style: italic; }
 }
 .unit-btn:hover { border-color: var(--accent); }
 .model { font-weight: 400; }
+.hourly-sub { font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.model-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.model-chip {
+  font: inherit; font-size: 0.85rem; cursor: pointer;
+  padding: 5px 12px; min-height: 32px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+}
+.model-chip:hover { border-color: var(--accent); }
+.model-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.model-note { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; }
+.model-pick {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0;
+  cursor: pointer; text-align: left;
+}
+.model-pick:hover { color: var(--accent); text-decoration: underline; }
+tr.model-row.selected th, tr.model-row.selected td { background: var(--ok-bg); font-weight: 600; }
 .agree { letter-spacing: 1px; }
 .agree-high { color: #1f9d55; }
 .agree-medium { color: var(--warn); }

@@ -104,7 +104,8 @@ def test_style_sail_limits():
 
 
 def test_style_boards():
-    assert analysis.gear(17, 21, 75, "race")["board_type"] == "Medium slalom"
+    assert analysis.gear(17, 21, 75, "slalom")["board_type"] == "Medium slalom"
+    assert analysis.gear(9, 13, 75, "race")["board_type"] == "Formula / foil race"
     assert analysis.gear(17, 21, 75, "freestyle")["board_type"] == "Freestyle"
     wave = analysis.gear(17, 21, 75, "wave")
     assert wave["board_type"] == "Wave" and wave["board_l"] == [80, 95]
@@ -113,6 +114,19 @@ def test_style_boards():
 def test_style_too_light_note():
     assert "wave sailing" in analysis.gear(11, 13, 75, "wave")["note"]
     assert analysis.gear(11, 13, 75, "race")["note"] is None   # race is fine at 12 kn
+    assert "slalom" in analysis.gear(6, 9, 75, "slalom")["note"]
+
+
+def test_slalom_suggests_a_fin():
+    g = analysis.gear(16, 22, 75, "slalom")
+    small, big = g["sail_m2"]
+    assert g["fin_cm"] == [analysis.fin_length(small, 75), analysis.fin_length(big, 75)]
+    assert g["fin_cm"][0] <= g["fin_cm"][1]
+    assert analysis.fin_length(9.0) == 44 and analysis.fin_length(7.0) == 36
+    assert analysis.fin_length(6.4, 58) == 33                     # lighter rider, shorter fin
+    assert analysis.fin_length(3.0) == 30 and analysis.fin_length(12) == 50   # limits
+    assert "fin_cm" not in analysis.gear(16, 22, 75, "freeride")
+    assert "fin_cm" not in analysis.gear(3, 6, 75, "slalom")      # no sail, no fin
 
 
 def test_every_style_has_a_board_for_any_wind():
@@ -126,3 +140,8 @@ def test_spots_have_valid_note_levels():
     for spot in forecast.load_spots():
         if spot.get("notes"):
             assert spot.get("note_level") in ("info", "warning", "danger"), spot["id"]
+
+
+def test_slalom_calibration_real_rider():
+    # 58 kg planes on a 6.4 m² cam sail when the bridge reads 17 km/h (9.2 kn).
+    assert analysis.sail_size(17 / 1.852, 58, "slalom") == 6.4

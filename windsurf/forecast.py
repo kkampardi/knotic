@@ -138,6 +138,8 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
             "past": t_utc < now_hour,
             "wind_kn": _r(wind),
             "wind_by_model": {n: _r(m["wind"]) for n, m in models.items()},
+            "by_model": {n: _model_hour(m, spot, w.get("wave_height"), weight_kg, style)
+                         for n, m in models.items()},
             "model_count": len(models),
             "model_stdev_kn": _r(sd),
             "agreement": agreement,
@@ -173,6 +175,25 @@ def build_forecast(spot: dict, days: int = 3, weight_kg: float = 75,
         ],
         "days": _summarize_days(hours, spot["id"], weight_kg, style),
         "hours": hours,
+    }
+
+
+def _model_hour(m: dict, spot: dict, wave_height, weight_kg: float, style: str) -> dict:
+    """One model's view of an hour, so the page can show any single model."""
+    wind, gust, direction = m["wind"], m.get("gust"), m.get("direction")
+    if gust is not None:
+        gust = max(gust, wind)
+    shore = None if direction is None else analysis.shore_relation(direction, spot["sea_bearing"])
+    stars, _ = analysis.rate(wind, gust, shore, wave_height)
+    return {
+        "wind_kn": _r(wind),
+        "gust_kn": _r(gust),
+        "beaufort": analysis.beaufort(wind),
+        "direction_deg": _r(direction, 0),
+        "direction": None if direction is None else analysis.compass(direction),
+        "shore": shore,
+        "sail_m2": analysis.sail_size(wind, weight_kg, style),
+        "stars": stars,
     }
 
 

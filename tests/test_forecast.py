@@ -61,6 +61,19 @@ def test_merges_models_from_all_sources(monkeypatch):
     assert result["days"]
 
 
+def test_each_model_has_its_own_view(monkeypatch):
+    keys = _hours()
+    om = {"hours": {k: {"models": {"ECMWF": _model(16, 350, 20), "GFS": _model(18, 180)}} for k in keys},
+          "daily": {}}
+    _install(monkeypatch, om, {"hours": {}}, {"hours": {}})
+
+    h = forecast.build_forecast(SPOT, days=1, weight_kg=75)["hours"][0]
+    ecmwf, gfs = h["by_model"]["ECMWF"], h["by_model"]["GFS"]
+    assert (ecmwf["wind_kn"], ecmwf["gust_kn"], ecmwf["direction"]) == (16, 20, "N")
+    assert ecmwf["shore"] == "onshore" and ecmwf["stars"] > 0 and ecmwf["sail_m2"]
+    assert gfs["gust_kn"] is None and gfs["direction"] == "S" and gfs["shore"] == "offshore"
+
+
 def test_disagreeing_models_warn(monkeypatch):
     keys = _hours()
     om = {"hours": {k: {"models": {"A": _model(5, 0), "B": _model(20, 0)}} for k in keys}, "daily": {}}

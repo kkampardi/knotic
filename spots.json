@@ -2,8 +2,8 @@
   {
     "id": "drepano",
     "name": "Drepano (Achaia)",
-    "lat": 38.333,
-    "lon": 21.842,
+    "lat": 38.33,
+    "lon": 21.85,
     "timezone": "Europe/Athens",
     "sea_bearing": 0,
     "notes": "Best with W/NW winds.",
@@ -12,8 +12,8 @@
   {
     "id": "plaz-patras",
     "name": "Patras Beach (Plaz)",
-    "lat": 38.282,
-    "lon": 21.75,
+    "lat": 38.282425,
+    "lon": 21.754003,
     "timezone": "Europe/Athens",
     "sea_bearing": 315,
     "notes": "Best with N/NE winds.",
@@ -22,11 +22,41 @@
   {
     "id": "mavri-miti",
     "name": "Mavri Miti (Araxos)",
-    "lat": 38.19,
-    "lon": 21.42,
+    "lat": 38.22,
+    "lon": 21.45,
     "timezone": "Europe/Athens",
     "sea_bearing": 60,
-    "notes": "For experienced riders, with strong easterlies. APPROXIMATE COORDINATES — to be confirmed.",
+    "notes": "For experienced riders, with strong easterlies.",
     "note_level": "warning"
+  },
+  {
+    "id": "loutsa-nisakia",
+    "name": "Loutsa Nisakia (Attica)",
+    "lat": 37.980494,
+    "lon": 24.009533,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 90,
+    "notes": "Best with the N/NE meltemi, cross-shore. Busy in summer — watch the swimmers and the kites.",
+    "note_level": "info"
+  },
+  {
+    "id": "anavyssos",
+    "name": "Anavyssos (Attica)",
+    "lat": 37.722,
+    "lon": 23.94,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 220,
+    "notes": "Best with NE, which blows offshore here: flat water in a sheltered bay, but you must be able to sail upwind. Doesn't work with W.",
+    "note_level": "warning"
+  },
+  {
+    "id": "xylokastro",
+    "name": "Xylokastro (Corinthia)",
+    "lat": 38.102,
+    "lon": 22.571,
+    "timezone": "Europe/Athens",
+    "sea_bearing": 15,
+    "notes": "Corinthian Gulf beach facing north: the W and E winds that blow along the gulf are cross-shore here.",
+    "note_level": "info"
   }
 ]
