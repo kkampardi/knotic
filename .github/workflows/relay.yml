@@ -1,5 +1,5 @@
-# Fetches the Open-Meteo forecast for every spot each hour and publishes it
-# on the "data" branch (one commit, force-pushed, so the history stays small).
+# Fetches the Open-Meteo forecast for every spot each hour, plus the model
+# accuracy stats (windsurf/verify.py), and publishes them on the "data" branch (one commit, force-pushed, so the history stays small).
 # Production reads it when Open-Meteo refuses its shared IP (429).
 name: Open-Meteo relay
 
@@ -13,6 +13,7 @@ on:
     paths:
       - spots.json
       - windsurf/relay.py
+      - windsurf/verify.py
       - windsurf/sources.py
       - .github/workflows/relay.yml
 
@@ -43,6 +44,10 @@ jobs:
           fi
 
       - run: python -m windsurf.relay relay-out
+
+      - name: Model accuracy stats (measured vs forecast)
+        continue-on-error: true
+        run: python -m windsurf.verify relay-out
 
       - name: Publish on the data branch
         working-directory: relay-out

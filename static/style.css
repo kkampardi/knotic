@@ -29,6 +29,10 @@
   --danger-border: #f2b8ba;
   --danger: #c0262d;
   --star: #e3a400;
+  /* chart series (validated: CVD-safe, all pairs) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -48,6 +52,9 @@
     --danger-border: #6a2a2e;
     --danger: #ff6b70;
     --star: #f5c542;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
   }
 }
 
@@ -229,3 +236,48 @@ footer a { color: var(--accent); }
 .live-foot { margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
 .live-foot a { color: var(--accent); }
 .live-stale { color: var(--warn); }
+
+/* --- forecast accuracy page (stats.html) --- */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { margin-top: 0; }
+.stats-header .brand { margin-bottom: 8px; }
+.back-link { display: inline-block; margin-bottom: 8px; color: var(--accent); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.stats-intro { margin: 0 0 12px; }
+.stats-controls { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.stats-page #status { margin: 0; }
+.leader-table { width: 100%; }
+.leader-table .left { text-align: left; }
+.leader-table tr.avg-row th, .leader-table tr.avg-row td { background: var(--bg); }
+.stats-link { color: var(--accent); font-weight: 600; }
+
+.viz { position: relative; width: 100%; }
+.viz svg { display: block; max-width: 100%; }
+.viz-grid { stroke: var(--border); stroke-width: 1; }
+.viz-tick { stroke: var(--muted); }
+.viz-axis { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.viz-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.s-measured { stroke: var(--series-1); }
+.s-average { stroke: var(--series-2); }
+.s-model { stroke: var(--series-3); }
+.viz-dot.s-measured { fill: var(--series-1); }
+.viz-dot.s-average { fill: var(--series-2); }
+.viz-dot.s-model { fill: var(--series-3); }
+line.s-measured, line.s-average, line.s-model { stroke-width: 2; }
+.viz-line.s-average, line.s-average { stroke-dasharray: 6 4; }
+.viz-line.s-model { opacity: 0.9; }
+.viz-dot { stroke: var(--card); stroke-width: 2; stroke-dasharray: none; }
+.viz-cross { stroke: var(--muted); stroke-width: 1; }
+.viz-hit { fill: transparent; cursor: crosshair; touch-action: pan-y; }
+.viz-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 0 0 6px; font-size: 0.85rem; }
+.viz-legend li { display: flex; align-items: center; gap: 6px; }
+.viz-tip {
+  position: absolute; top: 4px; pointer-events: none; z-index: 2;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 9px; font-size: 0.8rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); white-space: nowrap;
+}
+.viz-tip-time { color: var(--muted); margin-bottom: 3px; }
+.viz-tip-row { display: flex; align-items: center; gap: 6px; }
+.viz-table { margin-top: 10px; }
+.viz-table summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; }
+.viz-table .table-wrap { max-height: 320px; overflow-y: auto; margin-top: 8px; }

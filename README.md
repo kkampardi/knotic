@@ -66,6 +66,18 @@ free-account allowlist), if it is less than 6 hours old, and the page shows
 it off. It also runs on every push that changes `spots.json` or the relay, so new
 spots get data at once (or run it by hand: Actions → Open-Meteo relay → Run workflow).
 
+## Forecast accuracy page (`stats.html`)
+
+Compares, hour by hour, the wind each model forecast the day before
+(Open-Meteo Previous Runs API) with the wind measured at Araxos airport
+(METAR LGRX, Iowa Environmental Mesonet archive), for the last 7 and 30 days:
+typical error, bias (too windy / too light), share within ±3 kn, error in
+windy hours and direction error. `python -m windsurf.verify OUT_DIR` computes
+it; the relay workflow runs it every hour and publishes `stats/araxos.json`
+on the `data` branch, which `/api/stats/<station>` reads
+(`KNOTIC_STATS_URL` to point elsewhere). Rio bridge is listed but needs the
+meteo.gr station data (waiting for permission).
+
 ## Sources
 
 | Source | Data | Licence |

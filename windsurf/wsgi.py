@@ -19,7 +19,7 @@ import traceback
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from . import analysis, forecast, live, sources
+from . import analysis, forecast, live, sources, verify
 
 # No threads on this path: fetch the weather sources one after another.
 forecast.PARALLEL_FETCH = False
@@ -108,6 +108,16 @@ def application(environ, start_response):
             return _json(start_response, forecast.load_spots())
         if path.startswith("/api/live/"):
             data = live.get_live(path[len("/api/live/"):].strip("/"))
+            if data is None:
+                return _error(start_response, "404 Not Found", "Unknown station")
+            return _json(start_response, data)
+        if path == "/api/stats":
+            return _json(start_response, verify.list_stations())
+        if path.startswith("/api/stats/"):
+            try:
+                data = verify.get_stats(path[len("/api/stats/"):].strip("/"))
+            except sources.SourceError as exc:
+                return _error(start_response, "502 Bad Gateway", str(exc))
             if data is None:
                 return _error(start_response, "404 Not Found", "Unknown station")
             return _json(start_response, data)

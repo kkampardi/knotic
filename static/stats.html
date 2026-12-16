@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="PyCat">
+  <title>Knotic · Forecast accuracy</title>
+  <link rel="icon" type="image/svg+xml" href="img/icon.svg">
+  <meta name="theme-color" content="#0B4F7A">
+  <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="stats-page">
+  <header class="stats-header">
+    <a class="back-link" href="./">← Forecast</a>
+    <h1 class="brand"><span class="wordmark" aria-label="Knotic">Kn<svg class="knot" viewBox="0 0 60 60" aria-hidden="true"><path d="M38 44 Q48 54 57 50" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><path d="M22 44 Q12 54 3 51" fill="none" stroke="#FF7A2F" stroke-width="8" stroke-linecap="round"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FF7A2F" stroke-width="9"/><circle cx="30" cy="28" r="17" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 7"/></svg>tic</span>
+      <span class="tagline">forecast accuracy</span>
+      <span class="beta" title="Beta version — things may change or break">Beta</span></h1>
+    <p class="subtitle">Seven forecasts, seven opinions. Here is who was right.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <p class="stats-intro">Every hour we compare the wind each model forecast <b>the day before</b>
+        with the wind that was <b>actually measured</b>. The smaller the typical error, the more you
+        can trust that model around here.</p>
+      <div class="stats-controls">
+        <div class="model-chips" id="stationChips" role="group" aria-label="Station"></div>
+        <div class="model-chips" id="rangeChips" role="group" aria-label="Period">
+          <button type="button" class="model-chip" data-days="7" aria-pressed="false">Last 7 days</button>
+          <button type="button" class="model-chip" data-days="30" aria-pressed="true">Last 30 days</button>
+        </div>
+      </div>
+      <p id="status"></p>
+    </section>
+
+    <section class="card" id="leaderboard" hidden></section>
+    <section class="card" id="chartCard" hidden></section>
+  </main>
+
+  <footer>
+    <p id="statsSources"></p>
+    <p class="muted">Statistics are indicative: one station, a few weeks of data. Always check conditions at the beach before going out.</p>
+    <p class="muted copyright">© <span id="copyrightYears">2026</span> Knotic · Created by
+      <a href="https://pycat.pythonanywhere.com" target="_blank" rel="noopener">PyCat</a></p>
+  </footer>
+  <script src="stats.js"></script>
+</body>
+</html>
